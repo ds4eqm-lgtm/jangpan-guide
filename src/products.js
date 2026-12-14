@@ -27,7 +27,8 @@ window.PRODUCTS = [
 
 // 장판 규격 (장판계산기)
 window.SHEET = {
-  rollW: 1500,   // 장판 폭 mm
+  rollW: 1500,   // 처음 고른 장판 폭 mm
+  widths: [1500, 1800], // 장판계산기에서 고를 수 있는 폭 mm
   unit: 100      // 판매 단위 mm (10cm)
 };
 

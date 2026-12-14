@@ -1,5 +1,5 @@
 /* 장판 계산기
-   - 장판 폭 1500mm(SHEET.rollW), 길이는 10cm(SHEET.unit) 단위로 잘라 판매
+   - 장판 폭 1500mm 또는 1800mm(SHEET.widths, 계산기 위에서 고름), 길이는 10cm(SHEET.unit) 단위로 잘라 판매
    - 공간마다 가로 × 세로(cm) → 롤을 어느 방향으로 풀지(세로 방향/가로 방향) 정해서 줄 수와 줄 길이 계산
        줄 수 = 깔 폭 ÷ 1500 올림, 마지막 줄은 남는 폭만큼만 쓰고 나머지 폭은 "남는 조각"
        줄 길이 = 깔 길이 + 끝 여유분, 10cm 단위 올림
@@ -14,7 +14,8 @@
   if (!panel || !$("jBoard")) return;
 
   const SH = window.SHEET || { rollW: 1500, unit: 100 };
-  const RW = SH.rollW, UN = SH.unit;
+  let RW = SH.rollW; /* 지금 고른 장판 폭. 폭을 바꾸면 전부 다시 계산 */
+  const UN = SH.unit;
   const MINW = 100, MINL = 200; /* 이보다 좁거나 짧은 조각은 재활용 못 하는 자투리로 봄 */
   const SCRW = 50, SCRL = 100;  /* 남는 조각 목록에 보여주는 최소 크기 (5cm × 10cm 미만은 칼질 부스러기) */
   const PROD = (window.PRODUCTS || [])[0] || {};
@@ -218,6 +219,20 @@
     schedule(0);
   });
   $("jTurn").addEventListener("change", (e) => { opt.turn = e.target.checked ? 100 : 0; schedule(0); });
+  /* 장판 폭 고르기 (1500폭, 1800폭) */
+  function setWidth(v) {
+    RW = v;
+    for (const q of $("jWidth").children) q.setAttribute("aria-pressed", String(+q.dataset.v === v));
+    $("jRollName").textContent = v + "폭 장판";
+    $("jHelpW").textContent = Math.round(v / 10) + "cm";
+    schedule(0);
+  }
+  $("jWidth").textContent = "";
+  for (const v of SH.widths || [RW]) {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.v = v; b.textContent = v + "폭";
+    b.setAttribute("aria-pressed", String(v === RW)); $("jWidth").append(b);
+  }
+  $("jWidth").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b && +b.dataset.v !== RW) setWidth(+b.dataset.v); });
 
   function readRooms() {
     return [...box.children].map((r, i) => ({
@@ -240,7 +255,7 @@
     $("jArea").textContent = area.toFixed(2); $("jPy").textContent = (area / 3.3).toFixed(2) + "평";
     const rooms = all.filter((r) => r.w > 0 && r.h > 0);
     for (const r of all) if (!(r.w > 0 && r.h > 0)) r.el.querySelector(".jp-rinfo").textContent = "";
-    const key = JSON.stringify([rooms.map((r) => [r.id, r.w, r.h, r.dir, r.idx]), opt]);
+    const key = JSON.stringify([rooms.map((r) => [r.id, r.w, r.h, r.dir, r.idx]), opt, RW]);
     if (key === st.key) return;
     st.key = key; st.rooms = rooms; st.sel = null;
     if (!rooms.length) { st.slots = []; st.moves = []; st.best = null; st.base = 0; update(true); return; }
@@ -543,7 +558,7 @@
   /* 이 조각을 이 줄에 놓을 수 있는지 (안 되면 이유) */
   function canPlace(p, q) {
     if (!q || !q.ss) return "칸 위에 놓아 주세요";
-    if (q.sl.w >= RW) return "꽉 찬 줄(1500폭)에는 조각을 못 넣어요";
+    if (q.sl.w >= RW) return "꽉 찬 줄(" + RW + "폭)에는 조각을 못 넣어요";
     if (q.ss.unc <= 0) return "이 줄은 이미 다 채워졌어요";
     if (p.root === q.sl.id) return "자기 줄에서 나온 조각이에요";
     if (p.w < q.sl.w) return "조각 폭 " + fcm(p.w) + "이 줄 폭 " + fcm(q.sl.w) + "보다 좁아요";

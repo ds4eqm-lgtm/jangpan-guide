@@ -551,6 +551,8 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 .jp-rinfo b{color:var(--ink);font-weight:600}
 /* 옵션 */
 .jp-opts{display:grid;gap:8px;margin-top:12px}
+.jp-wopt{margin:0 0 12px;background:var(--wood-soft)}
+.jp-wopt .jp-seg button{padding:0 14px;font-size:13.5px}
 .jp-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--accent-soft)}
 .jp-opt .t{font-size:13.5px;font-weight:600;color:var(--ink);line-height:1.25}
 .jp-opt .t small{display:block;font-size:11.5px;font-weight:400;color:var(--muted)}
@@ -726,8 +728,9 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
         <div class="calc-top"><p class="label">장판 계산기</p><button type="button" class="linkbtn" id="cReset">초기화</button></div>
         <div class="jp-hero">
           <svg class="jp-rollic" viewBox="0 0 64 40" aria-hidden="true"><rect x="14" y="6" width="46" height="28" rx="2" fill="url(#jpHeroTex)"/><ellipse cx="14" cy="20" rx="8" ry="14" fill="#8a5a2b"/><ellipse cx="14" cy="20" rx="4.5" ry="8" fill="#f3e6d6"/><ellipse cx="14" cy="20" rx="2" ry="3.6" fill="#8a5a2b"/><defs><pattern id="jpHeroTex" width="6" height="40" patternUnits="userSpaceOnUse"><rect width="6" height="40" fill="#c58a4f"/><path d="M0 0v40" stroke="#a46d38" stroke-width="1"/></pattern></defs></svg>
-          <div><b>1500폭 장판</b><span>방 크기만 넣으면 필요한 길이를 10cm 단위로 계산하고, 남는 장판을 옆 공간에 이어 쓰는 방법까지 보여드려요</span></div>
+          <div><b id="jRollName">1500폭 장판</b><span>방 크기만 넣으면 필요한 길이를 10cm 단위로 계산하고, 남는 장판을 옆 공간에 이어 쓰는 방법까지 보여드려요</span></div>
         </div>
+        <div class="jp-opt jp-wopt"><span class="t">장판 폭<small>고른 폭으로 다시 계산해요</small></span><div class="jp-seg" id="jWidth" role="group" aria-label="장판 폭"></div></div>
         <div class="rooms" id="cRooms"></div>
         <button type="button" class="room-add" id="cAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>공간 추가</button>
         <div class="jp-opts">
@@ -738,7 +741,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
           <div class="jp-tape" aria-hidden="true"></div>
           <p class="jp-res-h">총 필요 길이</p>
           <p class="jp-big"><em id="jTotal">0.0</em><span>m</span></p>
-          <p class="jp-res-s" id="jSub">1500폭 기준 · 10cm 단위 올림</p>
+          <p class="jp-res-s" id="jSub">10cm 단위 올림</p>
           <div class="jp-stats">
             <div><span>면적</span><b><em id="jArea">0.00</em> m²</b><small id="jPy">0.00평</small></div>
             <div><span>자르는 장수</span><b><em id="jCuts">0</em> 장</b><small id="jSeams">이음매 0곳</small></div>
@@ -752,7 +755,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
         <section class="jp-sec" aria-labelledby="jBoardH">
           <div class="jp-sec-h"><h3 id="jBoardH">깔리는 모습</h3>
             <div class="jp-btns"><button type="button" id="jPlay"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>자동 이어붙이기</button><button type="button" id="jClear">재활용 전으로</button></div></div>
-          <p class="jp-help" id="jHelp">회색 선은 방 가로 세로 길이, 갈색 눈금은 장판 폭(최대 150cm)이 놓이는 방향이에요. 남는 조각을 손가락으로 끌어서 점선 칸에 놓아 보고, 깔린 조각을 톡 누르면 다시 빠져요</p>
+          <p class="jp-help" id="jHelp">회색 선은 방 가로 세로 길이, 갈색 눈금은 장판 폭(최대 <span id="jHelpW">150cm</span>)이 놓이는 방향이에요. 남는 조각을 손가락으로 끌어서 점선 칸에 놓아 보고, 깔린 조각을 톡 누르면 다시 빠져요</p>
           <div class="jp-board" id="jBoard"></div>
           <div class="jp-toast" id="jToast" role="status" hidden></div>
         </section>
@@ -800,7 +803,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 <script src="orient.js?v=2026.11.30a"></script>
 <script src="camera.js?v=2026.11.30a"></script>
 <script src="samcut.js?v=2026.11.30a"></script>
-<script src="jangpan.js?v=202605J"></script>
+<script src="jangpan.js?v=202606J"></script>
 <script>
 (function(){
 "use strict";
@@ -831,7 +834,7 @@ const FLOORISH=new Set(["floor","flooring"]);
 /* 창문, 문, 바깥 풍경: 이 둘레에 떨어져 있는 바닥 조각은 베란다나 창밖으로 봄 */
 const OPENING=new Set(["windowpane","door","screen door","curtain","blind","railing","bannister","fence","sky","building","skyscraper","house","tree","mountain","hill","palm"]);
 const HEIC_URL="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";
-const VERSION="202605J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
+const VERSION="202606J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
 const bust=u=>u+(u.indexOf("?")<0?"?":"&")+"v="+VERSION;
 const PICK_KEY="floorPickAt";
 /* 바닥을 다 깐 뒤 사진 위 안내 */
@@ -2659,7 +2662,7 @@ start();
   var STEPS=[
     {sel:'label[for="fileCam"]',step:"1단계",ttl:"방 사진 올리기",dsc:"사진촬영 또는 앨범 업로드로 사진을 올리면 바닥에 장판이 깔려요."},
     {sel:'.dock .app[data-act="brush"]',step:"2단계",ttl:"바닥 고치기",dsc:"장판이 덜 깔린 곳은 바닥고치기 기능으로 칠해서 채워요."},
-    {sel:'.dock .app[data-act="calc"]',step:"3단계",ttl:"장판계산기",dsc:"방 크기를 넣으면 1500폭 장판이 몇 m 필요한지, 남는 장판을 옆 방에 이어 쓰면 얼마나 아끼는지 알려드려요."}
+    {sel:'.dock .app[data-act="calc"]',step:"3단계",ttl:"장판계산기",dsc:"방 크기를 넣으면 1500폭, 1800폭 장판이 몇 m 필요한지, 남는 장판을 옆 방에 이어 쓰면 얼마나 아끼는지 알려드려요."}
   ];
   var i=0,root,hole,ring,hand,hit,card,elStep,elTtl,elDsc,dots,btn;
   function build(){
