@@ -18,9 +18,12 @@
   const UN = SH.unit;
   const MINW = 100, MINL = 200; /* 이보다 좁거나 짧은 조각은 재활용 못 하는 자투리로 봄 */
   const SCRW = 50, SCRL = 100;  /* 남는 조각 목록에 보여주는 최소 크기 (5cm × 10cm 미만은 칼질 부스러기) */
-  const PROD = (window.PRODUCTS || [])[0] || {};
-  const TEX = PROD.board || PROD.image || "";
-  const TEXW = +PROD.width || RW, TEXH = +PROD.height || RW;
+  /* 지금 고른 장판 종류 (우드, 대리석 450, 대리석 600). 바꾸면 무늬 그림과 무늬 맞춤 길이가 바뀜 */
+  const PRODS = (window.PRODUCTS || []).filter((p) => p.pattern === "sheet");
+  let PROD = PRODS.find((p) => p.code === window.DEFAULT_ITEM) || PRODS[0] || {};
+  let TEX = "", TEXW = RW, TEXH = RW, REP = 0;
+  function useProd(p) { PROD = p || {}; TEX = PROD.board || PROD.image || ""; TEXW = +PROD.width || RW; TEXH = +PROD.height || RW; REP = +PROD.repeat || 0; }
+  useProd(PROD);
   const COLORS = ["#1f3453", "#2a8c82", "#d9772b", "#7a4fb5", "#3d8b37", "#c2456b", "#4a6fd1", "#8f6b2f", "#5d6b7a", "#b0413e"];
   const NS = "http://www.w3.org/2000/svg";
   const ROOM_MAX = 10;
@@ -39,8 +42,10 @@
     const across = o === "v" ? W : H, along = o === "v" ? H : W;
     const n = Math.max(1, Math.ceil(across / RW - 1e-9));
     const L = up(along + opt.margin);
+    /* 대리석처럼 무늬를 맞춰야 하면 2번째 줄부터 무늬 반복 길이만큼 더 자름 (옆 줄과 무늬 위치를 맞추려고 밀어서 자르는 몫) */
+    const Lm = REP > 0 ? up(along + opt.margin + REP) : L;
     const out = [];
-    for (let i = 0; i < n; i++) out.push({ id: r.id + ":" + i, room: r, i, n, o, w: i < n - 1 ? RW : across - (n - 1) * RW, L, along, across, W, H });
+    for (let i = 0; i < n; i++) out.push({ id: r.id + ":" + i, room: r, i, n, o, w: i < n - 1 ? RW : across - (n - 1) * RW, L: i > 0 ? Lm : L, rep: i > 0 && REP > 0 ? REP : 0, along, across, W, H });
     return out;
   }
   /* moves(조각 → 줄) 를 순서대로 적용해서 지금 상태를 만듦
@@ -233,10 +238,28 @@
   });
   $("jTurn").addEventListener("change", (e) => { opt.turn = e.target.checked ? 100 : 0; schedule(0); });
   /* 장판 폭 고르기 (1500폭, 1800폭) */
+  function nameHero() { $("jRollName").textContent = RW + "폭 " + (PROD.name || "장판"); }
+  /* 장판 종류 고르기: 위 사진 미리보기도 같은 장판으로 바꿈 */
+  function setProd(code) {
+    const p = PRODS.find((q) => q.code === code); if (!p) return;
+    useProd(p);
+    for (const q of $("jKind").children) q.setAttribute("aria-pressed", String(q.dataset.code === code));
+    nameHero();
+    $("jKindNote").textContent = REP ? "여러 줄을 이어 붙일 때 무늬를 맞추려고 2번째 줄부터 " + fcm(REP) + "씩 더 잘라요" : "무늬 맞춤 없이 이어 붙여요";
+    try { const i = (window.PRODUCTS || []).indexOf(p); if (i >= 0 && window.jpSelectProduct) window.jpSelectProduct(i); } catch (x) {}
+    schedule(0);
+  }
+  $("jKind").textContent = "";
+  for (const p of PRODS) {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.code = p.code; b.textContent = p.short || p.name;
+    b.setAttribute("aria-pressed", String(p === PROD)); $("jKind").append(b);
+  }
+  nameHero();
+  $("jKind").addEventListener("click", (e) => { const b = e.target.closest("button[data-code]"); if (b && b.dataset.code !== PROD.code) setProd(b.dataset.code); });
   function setWidth(v) {
     RW = v;
     for (const q of $("jWidth").children) q.setAttribute("aria-pressed", String(+q.dataset.v === v));
-    $("jRollName").textContent = v + "폭 장판";
+    nameHero();
     $("jHelpW").textContent = Math.round(v / 10) + "cm";
     schedule(0);
   }
@@ -268,7 +291,7 @@
     $("jArea").textContent = area.toFixed(2); $("jPy").textContent = (area / 3.3).toFixed(2) + "평";
     const rooms = all.filter((r) => r.w > 0 && r.h > 0);
     for (const r of all) if (!(r.w > 0 && r.h > 0)) r.el.querySelector(".jp-rinfo").textContent = "";
-    const key = JSON.stringify([rooms.map((r) => [r.id, r.w, r.h, r.dir, r.idx]), opt, RW]);
+    const key = JSON.stringify([rooms.map((r) => [r.id, r.w, r.h, r.dir, r.idx]), opt, RW, PROD.code]);
     if (key === st.key) return;
     st.key = key; st.rooms = rooms; st.sel = null;
     if (!rooms.length) { st.slots = []; st.moves = []; st.best = null; st.base = 0; update(true); return; }
@@ -309,7 +332,9 @@
       const s0 = ss[0], last = ss[ss.length - 1];
       const dirT = (s0.o === "v" ? "세로 방향" : "가로 방향") + (r.dir === "auto" ? "(자동)" : "");
       const tightNote = isTight(r, s0.o) ? ' · <span class="jp-warn">폭이 딱 맞아 벽 쪽 여유가 없어요</span>' : "";
-      r.el.querySelector(".jp-rinfo").innerHTML = "<b>" + dirT + "</b> · " + s0.n + "줄 × " + fm(s0.L) + "m" + (last.w < RW ? " · 마지막 줄 폭 " + fcm(last.w) : "") + tightNote;
+      const lenT = ss.length > 1 && last.L !== s0.L ? "1줄 " + fm(s0.L) + "m + " + (s0.n - 1) + "줄 " + fm(last.L) + "m" : s0.n + "줄 × " + fm(s0.L) + "m";
+      const repNote = last.rep ? " · 무늬 맞춤 +" + fcm(last.rep) + "(2번째 줄부터)" : "";
+      r.el.querySelector(".jp-rinfo").innerHTML = "<b>" + dirT + "</b> · " + lenT + (last.w < RW ? " · 마지막 줄 폭 " + fcm(last.w) : "") + repNote + tightNote;
     }
     drawRoll(ev, intro);
     drawBoard(ev, intro);
@@ -511,7 +536,7 @@
   /* 재단 요청 목록 */
   function cutText(ev) {
     const lines = ["[장판 재단 요청] " + RW + "폭 장판" + (PROD.name ? " (" + PROD.name + ")" : "")];
-    ev.cuts.forEach((c) => lines.push("#" + c.no + " " + RW + "폭 × " + fm(c.unc) + "m  " + c.room.name + " " + (c.i + 1) + "번째 줄"));
+    ev.cuts.forEach((c) => lines.push("#" + c.no + " " + RW + "폭 × " + fm(c.unc) + "m  " + c.room.name + " " + (c.i + 1) + "번째 줄" + (c.rep && c.unc === c.L ? " (무늬 맞춤 " + fcm(c.rep) + " 포함)" : "")));
     lines.push("총 " + fm(ev.total) + "m");
     return lines.join("\n");
   }
@@ -526,7 +551,7 @@
       const lo = RW - c.w;
       li.innerHTML = '<span class="no"></span><span class="d"><b></b><span class="x"></span></span><span class="len"></span>';
       li.querySelector(".no").textContent = c.no;
-      li.querySelector(".d b").textContent = c.room.name + " " + (c.i + 1) + "번째 줄" + (c.w < RW ? " · 폭 " + fcm(c.w) + "만 사용" : "");
+      li.querySelector(".d b").textContent = c.room.name + " " + (c.i + 1) + "번째 줄" + (c.w < RW ? " · 폭 " + fcm(c.w) + "만 사용" : "") + (c.rep && c.unc === c.L ? " · 무늬 맞춤 " + fcm(c.rep) + " 포함" : "");
       const x = li.querySelector(".x");
       const left = ev.avail.filter((p) => p.root === c.id).map((p) => fcm(p.w) + "×" + fm(p.len) + "m");
       if (uses.length) { x.className = "re"; x.textContent = "남는 폭 " + fcm(lo) + " → " + uses.join(", ") + (left.length ? " · 실제로 남는 조각 " + left.join(", ") : ""); }

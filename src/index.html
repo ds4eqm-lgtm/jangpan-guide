@@ -553,6 +553,9 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 /* 옵션 */
 .jp-opts{display:grid;gap:8px;margin-top:12px}
 .jp-wopt{margin:0 0 12px;background:var(--wood-soft)}
+.jp-kopt{flex-direction:column;align-items:stretch;gap:8px;margin-bottom:8px}
+.jp-kopt .jp-seg{display:grid;grid-auto-columns:1fr}
+.jp-kopt .jp-seg button{padding:0 6px}
 .jp-wopt .jp-seg button{padding:0 14px;font-size:13.5px}
 .jp-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--accent-soft)}
 .jp-opt .t{font-size:13.5px;font-weight:600;color:var(--ink);line-height:1.25}
@@ -731,6 +734,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
           <svg class="jp-rollic" viewBox="0 0 64 40" aria-hidden="true"><rect x="14" y="6" width="46" height="28" rx="2" fill="url(#jpHeroTex)"/><ellipse cx="14" cy="20" rx="8" ry="14" fill="#8a5a2b"/><ellipse cx="14" cy="20" rx="4.5" ry="8" fill="#f3e6d6"/><ellipse cx="14" cy="20" rx="2" ry="3.6" fill="#8a5a2b"/><defs><pattern id="jpHeroTex" width="6" height="40" patternUnits="userSpaceOnUse"><rect width="6" height="40" fill="#c58a4f"/><path d="M0 0v40" stroke="#a46d38" stroke-width="1"/></pattern></defs></svg>
           <div><b id="jRollName">1500폭 장판</b><span>방 크기만 넣으면 필요한 길이를 10cm 단위로 계산하고, 남는 장판을 옆 공간에 이어 쓰는 방법까지 보여드려요</span></div>
         </div>
+        <div class="jp-opt jp-wopt jp-kopt"><span class="t">장판 종류<small id="jKindNote">무늬 맞춤 없이 이어 붙여요</small></span><div class="jp-seg" id="jKind" role="group" aria-label="장판 종류"></div></div>
         <div class="jp-opt jp-wopt"><span class="t">장판 폭<small>고른 폭으로 다시 계산해요</small></span><div class="jp-seg" id="jWidth" role="group" aria-label="장판 폭"></div></div>
         <div class="rooms" id="cRooms"></div>
         <button type="button" class="room-add" id="cAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>공간 추가</button>
@@ -804,7 +808,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 <script src="orient.js?v=2026.11.30a"></script>
 <script src="camera.js?v=2026.11.30a"></script>
 <script src="samcut.js?v=2026.11.30a"></script>
-<script src="jangpan.js?v=202607J"></script>
+<script src="jangpan.js?v=202608J"></script>
 <script>
 (function(){
 "use strict";
@@ -835,7 +839,7 @@ const FLOORISH=new Set(["floor","flooring"]);
 /* 창문, 문, 바깥 풍경: 이 둘레에 떨어져 있는 바닥 조각은 베란다나 창밖으로 봄 */
 const OPENING=new Set(["windowpane","door","screen door","curtain","blind","railing","bannister","fence","sky","building","skyscraper","house","tree","mountain","hill","palm"]);
 const HEIC_URL="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";
-const VERSION="202607J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
+const VERSION="202608J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
 const bust=u=>u+(u.indexOf("?")<0?"?":"&")+"v="+VERSION;
 const PICK_KEY="floorPickAt";
 /* 바닥을 다 깐 뒤 사진 위 안내 */
@@ -1914,6 +1918,7 @@ function flattenTile(img){
   x.putImageData(out,0,0);
   return c;
 }
+window.jpSelectProduct=i=>selectProduct(i);
 function selectProduct(i){
   const p=PRODUCTS[i];if(!p)return;
   S.product=p;
