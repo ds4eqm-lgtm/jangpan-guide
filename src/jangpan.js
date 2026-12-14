@@ -42,7 +42,8 @@
     return out;
   }
   /* moves(조각 → 줄) 를 순서대로 적용해서 지금 상태를 만듦
-     조각 id: "F"+줄id = 그 줄을 새로 자르고 남는 폭, 뒤에 ".e" 는 끝쪽 나머지, ".s" 는 옆쪽 나머지
+     조각 id: "F"+줄id = 그 줄을 새로 자르고 남는 폭
+     재활용 조각은 한 번만 잘라 씀: 다른 줄 하나를 통째로(끝까지) 덮을 때만 쓰고, 쓰고 남은 부분은 버림 (잔 조각, 이음매 방지)
      ox, oy 는 그 조각이 원래 잘린 롤 안 위치(mm) → 무늬가 이어져 보이고 롤 그림에도 씀 */
   function evaluate(slots, moves) {
     const S = new Map(), P = new Map(), applied = [];
@@ -59,13 +60,10 @@
       let p = P.get(m.p);
       if (!p && m.p[0] === "F" && m.p.indexOf(".") < 0) p = fresh(m.p.slice(1));
       const s = S.get(m.s);
-      if (!p || p.used || !s || s.frozen || s.unc <= 0 || p.w < s.w || p.root === s.id) continue;
-      const u = Math.min(p.len, s.unc);
-      if (u < UN) continue;
+      if (!p || p.used || !s || s.frozen || s.segs.length || s.unc <= 0 || p.w < s.w || p.len < s.unc || p.root === s.id) continue;
+      const u = s.unc;
       s.segs.push({ pid: p.id, u, w: s.w, ox: p.ox, oy: p.oy, root: p.root });
-      s.unc -= u; p.used = s.id; p.useU = u;
-      if (p.len - u >= MINL) P.set(p.id + ".e", { id: p.id + ".e", w: p.w, len: p.len - u, ox: p.ox, oy: p.oy + u, root: p.root, used: null });
-      if (p.w - s.w >= MINW && u >= MINL) P.set(p.id + ".s", { id: p.id + ".s", w: p.w - s.w, len: u, ox: p.ox + s.w, oy: p.oy, root: p.root, used: null });
+      s.unc = 0; p.used = s.id; p.useU = u;
       applied.push(m);
     }
     for (const s of S.values()) fresh(s.id);
@@ -82,24 +80,18 @@
     const avail = [...P.values()].filter((p) => !p.used);
     return { S, P, applied, cuts, total, seams, avail };
   }
-  /* 마지막 줄들을 정해진 순서로 돌면서, 이미 잘린 줄의 남는 조각 중 가장 길게 덮는 것(같으면 폭이 가장 딱 맞는 것)을 씀 */
+  /* 마지막 줄들을 정해진 순서로 돌면서, 이미 잘린 줄의 남는 조각 중 그 줄을 통째로 덮는 것(버리는 면적이 가장 적은 것)을 씀 */
   function greedy(slots, order) {
     const moves = [], done = new Set(slots.filter((s) => s.w >= RW).map((s) => s.id));
     for (const s of order) {
-      for (let k = 0; k < 3; k++) {
-        const ev = evaluate(slots, moves), ss = ev.S.get(s.id);
-        if (ss.unc <= 0) break;
-        let best = null, bs = -Infinity;
-        for (const p of ev.avail) {
-          if (!done.has(p.root) || p.w < s.w || p.root === s.id) continue;
-          const u = Math.min(p.len, ss.unc);
-          if (u < UN || (u < ss.unc && u < 500)) continue; /* 아주 짧은 조각으로 덧대기는 안 함 (이음매만 늘어남) */
-          const sc = u * 10000 - (p.w - s.w);
-          if (sc > bs) { bs = sc; best = p; }
-        }
-        if (!best) break;
-        moves.push({ p: best.id, s: s.id });
+      const ev = evaluate(slots, moves), ss = ev.S.get(s.id);
+      let best = null, bs = Infinity;
+      for (const p of ev.avail) {
+        if (!done.has(p.root) || p.w < s.w || p.len < ss.unc || p.root === s.id) continue;
+        const waste = (p.w * p.len - s.w * ss.unc); /* 버려지는 면적이 가장 적은 조각 */
+        if (waste < bs) { bs = waste; best = p; }
       }
+      if (best) moves.push({ p: best.id, s: s.id });
       done.add(s.id);
     }
     return moves;
@@ -322,7 +314,7 @@
   function drawBoard(ev, intro) {
     const host = $("jBoard");
     host.textContent = "";
-    geo = { slots: [], pieces: [] };
+    geo = { slots: [], pieces: [], labels: [] };
     if (!st.rooms.length) { const p = document.createElement("p"); p.className = "jp-empty"; p.textContent = "공간 크기를 넣으면 장판이 깔리는 모습이 나와요"; host.append(p); $("jHelp").hidden = true; return; }
     $("jHelp").hidden = false;
     const cw = Math.max(240, (host.clientWidth || 340) - 16);
@@ -349,7 +341,18 @@
       const body = el("g", { "clip-path": "url(#" + cid + ")" }, g);
       for (const sl of st.slots.filter((q) => q.room.id === r.id)) delay = drawSlot(body, sl, ev.S.get(sl.id), s, H, intro, delay, ev);
       el("rect", { width: W, height: H, fill: "none", stroke: r.color, "stroke-width": 2, rx: 1 }, g);
+      for (const lb2 of geo.labels) if (lb2.rid === r.id && lb2.ax == null) { lb2.ax = x + Math.min(Math.max(lb2.cx, 0), W); lb2.ay = y + LH + Math.min(Math.max(lb2.cy, 10), H - 10); }
       x += W + GAP; rowH = Math.max(rowH, H + LH);
+    }
+    /* 재활용 이름표: 줄이 좁아도 글씨 전체가 보이게 흰 테두리 알약 모양으로 위에 얹음 */
+    const tw = (t) => [...t].reduce((a, c) => a + (c.charCodeAt(0) > 255 ? 10.8 : 6.4), 0);
+    for (const lb2 of geo.labels) {
+      const w2 = tw(lb2.text) + 12, h2 = 18;
+      const cx2 = Math.min(Math.max(lb2.ax, w2 / 2 + 1), cw - w2 / 2 - 1);
+      const lg = el("g", { class: intro && !RM ? "jp-pop" : "", style: "pointer-events:none;animation-delay:" + lb2.delay + "s" }, layer);
+      el("rect", { x: cx2 - w2 / 2, y: lb2.ay - h2 / 2, width: w2, height: h2, rx: 9, fill: "#1f8a5b", stroke: "#fff", "stroke-width": 1.5 }, lg);
+      const t2 = el("text", { x: cx2, y: lb2.ay + 4, "font-size": 11, "font-weight": 700, fill: "#fff", "text-anchor": "middle" }, lg);
+      t2.textContent = lb2.text;
     }
     y += rowH + 22;
     /* 남는 조각 */
@@ -394,11 +397,13 @@
       const tg = el("g", { transform: "translate(" + -sg.ox * s + "," + -sg.oy * s + ")" }, a);
       el("rect", { x: sg.ox * s, y: sg.oy * s, width: W, height: h, fill: "url(#jpTex)" }, tg);
       el("rect", { x: 1, y: 1, width: Math.max(0, W - 2), height: Math.max(0, h - 2), fill: "rgba(31,138,91,.08)", stroke: "#1f8a5b", "stroke-width": 2 }, a);
-      if (W > 16 && h > 30) {
-        const from = ev.S.get(sg.root);
-        const t = el("text", { x: W / 2, y: h / 2, "font-size": 10, "font-weight": 700, fill: "#fff", "text-anchor": "middle", transform: sl.o === "h" ? "rotate(90 " + W / 2 + " " + h / 2 + ")" : "", stroke: "#1f8a5b", "stroke-width": 3, "paint-order": "stroke" }, a);
-        t.textContent = "재활용" + (from ? " #" + (from.no || "") : "");
-      }
+      /* 글씨는 좁은 줄에서 잘리지 않게 공간 그림 위 따로 그림 (labels) */
+      const from = ev.S.get(sg.root);
+      const mid = yy + h / 2;
+      let cx, cy;
+      if (sl.o === "v") { cx = sl.i * RW * s + W / 2; cy = off + mid; }
+      else { cx = off + mid; cy = roomH - sl.i * RW * s - W / 2; }
+      geo.labels.push({ rid: sl.room.id, cx, cy, text: "재활용" + (from && from.no ? " #" + from.no : ""), delay: delay + 0.9 + k * 0.15 });
       yy += h;
     });
     /* 새로 자르는 부분 */
@@ -490,6 +495,7 @@
     if (q.ss.unc <= 0) return "이 줄은 이미 다 채워졌어요";
     if (p.root === q.sl.id) return "자기 줄에서 나온 조각이에요";
     if (p.w < q.sl.w) return "조각 폭 " + fcm(p.w) + "이 줄 폭 " + fcm(q.sl.w) + "보다 좁아요";
+    if (p.len < q.ss.unc) return "조각 길이 " + fm(p.len) + "m가 줄 길이 " + fm(q.ss.unc) + "m보다 짧아요 (재활용은 한 번에 통째로만 써요)";
     return "";
   }
   let mark = null;
