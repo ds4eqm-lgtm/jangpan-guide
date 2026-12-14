@@ -326,30 +326,66 @@
     $("jHelp").hidden = false;
     const cw = Math.max(240, (host.clientWidth || 340) - 16);
     const maxW = Math.max(...st.rooms.map((r) => r.w + opt.turn)), maxH = Math.max(...st.rooms.map((r) => r.h + opt.turn));
-    const s = Math.min(cw / maxW, 230 / maxH, 0.12);
+    /* 공간 둘레 여백: 왼쪽 세로 치수, 위 이름과 가로 치수, 오른쪽 아래 장판 폭 눈금 */
+    const ML = 24, MR = 38, MT = 44, MB = 34;
+    const s = Math.min((cw - ML - MR) / maxW, 230 / maxH, 0.12);
     const svg = el("svg", { role: "img", "aria-label": "장판이 깔리는 모습" }, host);
     geo.svg = svg; geo.s = s;
     const defs = el("defs", null, svg);
     const pat = el("pattern", { id: "jpTex", patternUnits: "userSpaceOnUse", width: TEXW * s, height: TEXH * s }, defs);
     el("image", { href: TEX, width: TEXW * s, height: TEXH * s, preserveAspectRatio: "none" }, pat);
     const layer = el("g", null, svg);
+    const DIM = "#5b6472", WOOD = "#b8783f";
+    /* 글씨 뒤 바탕 (선 위에 글씨가 읽히게) */
+    const tagText = (g, x0, y0, txt, opt2) => {
+      const o2 = opt2 || {};
+      const w2 = [...txt].reduce((a2, c) => a2 + (c.charCodeAt(0) > 255 ? 10.4 : 6.1), 0) + 8;
+      const tg2 = el("g", { transform: "translate(" + x0 + "," + y0 + ")" + (o2.rot ? " rotate(" + o2.rot + ")" : "") }, g);
+      el("rect", { x: -w2 / 2, y: -8, width: w2, height: 15, rx: 4, style: "fill:var(--accent-soft)" }, tg2);
+      const t = el("text", { x: 0, y: 3.8, "font-size": 10.5, "font-weight": o2.bold ? 700 : 500, fill: o2.color || DIM, "text-anchor": "middle" }, tg2);
+      t.textContent = txt;
+      return w2;
+    };
+    const textW = (txt) => [...txt].reduce((a2, c) => a2 + (c.charCodeAt(0) > 255 ? 10.4 : 6.1), 0) + 8;
+    /* 칸이 짧으면 앞 글자 빼고 숫자만 */
+    const fit = (full, short, span) => (textW(full) + 12 <= span ? full : short);
+    const dimLine = (g, x1, y1, x2, y2, col, tk) => {
+      el("line", { x1, y1, x2, y2, stroke: col, "stroke-width": 1.2 }, g);
+      const vx = x1 === x2;
+      for (const [px, py] of [[x1, y1], [x2, y2]]) el("line", vx ? { x1: px - tk, y1: py, x2: px + tk, y2: py } : { x1: px, y1: py - tk, x2: px, y2: py + tk }, g).setAttribute("stroke", col);
+    };
     /* 공간 배치: 줄 바꿈 흐름 */
     let x = 0, y = 0, rowH = 0, delay = 0;
-    const LH = 20, GAP = 14;
+    const GAP = 10;
     for (const r of st.rooms) {
       const W = (r.w + opt.turn) * s, H = (r.h + opt.turn) * s;
-      if (x > 0 && x + W > cw) { x = 0; y += rowH + GAP; rowH = 0; }
-      const g = el("g", { transform: "translate(" + x + "," + (y + LH) + ")" }, layer);
-      const lb = el("text", { x: 0, y: -6, "font-size": 12, "font-weight": 700, fill: r.color }, g);
-      lb.textContent = r.name + "  " + Math.round(r.w / 10) + "×" + Math.round(r.h / 10);
+      const ss0 = st.slots.filter((q) => q.room.id === r.id), o = ss0.length ? ss0[0].o : "v";
+      if (x > 0 && x + ML + W + MR > cw) { x = 0; y += rowH + GAP; rowH = 0; }
+      const gx = x + ML, gy = y + MT;
+      const g = el("g", { transform: "translate(" + gx + "," + gy + ")" }, layer);
+      const lb = el("text", { x: -ML + 2, y: -31, "font-size": 12, "font-weight": 700, fill: r.color }, g);
+      lb.textContent = r.name + " · " + (o === "v" ? "세로 방향으로 깔기" : "가로 방향으로 깔기");
+      /* 가로 치수 (위) */
+      dimLine(g, 0, -12, W, -12, DIM, 4);
+      tagText(g, W / 2, -12, fit("가로 " + Math.round(r.w / 10) + "cm", Math.round(r.w / 10) + "cm", W));
+      /* 세로 치수 (왼쪽) */
+      dimLine(g, -12, 0, -12, H, DIM, 4);
+      tagText(g, -12, H / 2, fit("세로 " + Math.round(r.h / 10) + "cm", Math.round(r.h / 10) + "cm", H), { rot: -90 });
       el("rect", { width: W, height: H, fill: "#fff", stroke: "none" }, g);
       const cid = "jpc" + r.id;
       el("rect", { width: W, height: H }, el("clipPath", { id: cid }, defs));
       const body = el("g", { "clip-path": "url(#" + cid + ")" }, g);
-      for (const sl of st.slots.filter((q) => q.room.id === r.id)) delay = drawSlot(body, sl, ev.S.get(sl.id), s, H, intro, delay, ev);
+      for (const sl of ss0) delay = drawSlot(body, sl, ev.S.get(sl.id), s, H, intro, delay, ev);
       el("rect", { width: W, height: H, fill: "none", stroke: r.color, "stroke-width": 2, rx: 1 }, g);
-      for (const lb2 of geo.labels) if (lb2.rid === r.id && lb2.ax == null) { lb2.ax = x + Math.min(Math.max(lb2.cx, 0), W); lb2.ay = y + LH + Math.min(Math.max(lb2.cy, 10), H - 10); }
-      x += W + GAP; rowH = Math.max(rowH, H + LH);
+      /* 장판 폭 눈금: 줄마다 폭 (세로 방향이면 아래, 가로 방향이면 오른쪽) */
+      for (const sl of ss0) {
+        const a0 = sl.i * RW * s, a1 = a0 + sl.w * s, mid2 = (a0 + a1) / 2, len2 = a1 - a0;
+        const txt = fit("장판 폭 " + fcm(sl.w), fit("폭 " + fcm(sl.w), String(Math.round(sl.w / 10)), len2), len2);
+        if (o === "v") { dimLine(g, a0 + 0.5, H + 10, a1 - 0.5, H + 10, WOOD, 4); tagText(g, mid2, H + 23, txt, { color: WOOD, bold: true }); }
+        else { const b0 = H - a1, b1 = H - a0; dimLine(g, W + 10, b0 + 0.5, W + 10, b1 - 0.5, WOOD, 4); if (len2 >= 40) tagText(g, W + 23, (b0 + b1) / 2, txt, { color: WOOD, bold: true, rot: -90 }); else tagText(g, W + 23, (b0 + b1) / 2, txt, { color: WOOD, bold: true }); }
+      }
+      for (const lb2 of geo.labels) if (lb2.rid === r.id && lb2.ax == null) { lb2.ax = gx + Math.min(Math.max(lb2.cx, 0), W); lb2.ay = gy + Math.min(Math.max(lb2.cy, 10), H - 10); }
+      x += ML + W + MR + GAP; rowH = Math.max(rowH, MT + H + MB);
     }
     /* 재활용 이름표: 줄이 좁아도 글씨 전체가 보이게 흰 테두리 알약 모양으로 위에 얹음 */
     const tw = (t) => [...t].reduce((a, c) => a + (c.charCodeAt(0) > 255 ? 10.8 : 6.4), 0);
@@ -361,7 +397,7 @@
       const t2 = el("text", { x: cx2, y: lb2.ay + 4, "font-size": 11, "font-weight": 700, fill: "#fff", "text-anchor": "middle" }, lg);
       t2.textContent = lb2.text;
     }
-    y += rowH + 22;
+    y += rowH + 12;
     /* 남는 조각 */
     const nUse = ev.avail.filter((p) => !p.scrap).length;
     const area = ev.avail.reduce((a, p) => a + p.w * p.len, 0) / 1e6;
