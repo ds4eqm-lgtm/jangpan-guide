@@ -104,6 +104,19 @@
     }
     return moves;
   }
+  /* 폭이 딱 맞아 떨어지는 방향인지 (장판 폭 배수에서 남는 여유가 TIGHT 미만이면 벽 쪽 다듬을 여유가 없음)
+     예) 1500폭에 300cm, 1800폭에 180cm, 360cm → 자동일 때는 다른 방향으로 깔기 */
+  const TIGHT = 50;
+  function spare(r, o) {
+    const across = (o === "v" ? r.w : r.h) + opt.turn;
+    return Math.max(1, Math.ceil(across / RW - 1e-9)) * RW - across;
+  }
+  const isTight = (r, o) => spare(r, o) < TIGHT;
+  function autoDirs(r) {
+    if (r.dir !== "auto") return [r.dir];
+    const ok = ["v", "h"].filter((o) => !isTight(r, o));
+    return ok.length ? ok : ["v", "h"];
+  }
   function perms(a) {
     if (a.length <= 1) return [a.slice()];
     const out = [];
@@ -113,7 +126,7 @@
   function better(a, b) { return !b || a.total < b.total || (a.total === b.total && (a.seams < b.seams || (a.seams === b.seams && a.cuts.length < b.cuts.length))); }
   /* 방향 조합 × 순서를 다 해보고 가장 좋은 배치 */
   function optimize(rooms, opt) {
-    const choices = rooms.map((r) => (r.dir === "auto" ? ["v", "h"] : [r.dir]));
+    const choices = rooms.map(autoDirs);
     let combos = [[]];
     for (const c of choices) { const nx = []; for (const a of combos) for (const o of c) nx.push(a.concat(o)); combos = nx; if (combos.length > 256) break; }
     if (combos.length > 256) {
@@ -144,7 +157,7 @@
   /* 공간 하나만 따로 살 때 (재활용 없이) 짧은 쪽 */
   function soloBest(r, opt) {
     let b = null;
-    for (const o of r.dir === "auto" ? ["v", "h"] : [r.dir]) {
+    for (const o of autoDirs(r)) {
       const ev = evaluate(roomSlots(r, o, opt), []);
       if (!b || ev.total < b.total || (ev.total === b.total && ev.seams < b.seams)) b = { o, total: ev.total, seams: ev.seams };
     }
@@ -295,7 +308,8 @@
       if (!ss.length) continue;
       const s0 = ss[0], last = ss[ss.length - 1];
       const dirT = (s0.o === "v" ? "세로 방향" : "가로 방향") + (r.dir === "auto" ? "(자동)" : "");
-      r.el.querySelector(".jp-rinfo").innerHTML = "<b>" + dirT + "</b> · " + s0.n + "줄 × " + fm(s0.L) + "m" + (last.w < RW ? " · 마지막 줄 폭 " + fcm(last.w) : "");
+      const tightNote = isTight(r, s0.o) ? ' · <span class="jp-warn">폭이 딱 맞아 벽 쪽 여유가 없어요</span>' : "";
+      r.el.querySelector(".jp-rinfo").innerHTML = "<b>" + dirT + "</b> · " + s0.n + "줄 × " + fm(s0.L) + "m" + (last.w < RW ? " · 마지막 줄 폭 " + fcm(last.w) : "") + tightNote;
     }
     drawRoll(ev, intro);
     drawBoard(ev, intro);
