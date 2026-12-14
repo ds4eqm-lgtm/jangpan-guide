@@ -15,7 +15,8 @@
 
   const SH = window.SHEET || { rollW: 1500, unit: 100 };
   const RW = SH.rollW, UN = SH.unit;
-  const MINW = 100, MINL = 200; /* 이보다 좁거나 짧은 조각은 못 쓰는 자투리로 봄 */
+  const MINW = 100, MINL = 200; /* 이보다 좁거나 짧은 조각은 재활용 못 하는 자투리로 봄 */
+  const SCRW = 50, SCRL = 100;  /* 남는 조각 목록에 보여주는 최소 크기 (5cm × 10cm 미만은 칼질 부스러기) */
   const PROD = (window.PRODUCTS || [])[0] || {};
   const TEX = PROD.board || PROD.image || "";
   const TEXW = +PROD.width || RW, TEXH = +PROD.height || RW;
@@ -54,16 +55,22 @@
       const id = "F" + sid;
       if (P.has(id)) return P.get(id);
       if (s.unc > 0 && RW - s.w >= MINW && s.unc >= MINL) { const p = { id, w: RW - s.w, len: s.unc, ox: s.w, oy: 0, root: sid, used: null }; P.set(id, p); return p; }
+      /* 너무 좁거나 짧아서 못 쓰는 남는 폭도 실제로 남는 건 보여줌 */
+      if (s.unc > 0 && RW - s.w >= SCRW && s.unc >= SCRL) P.set(id, { id, w: RW - s.w, len: s.unc, ox: s.w, oy: 0, root: sid, used: null, scrap: true });
       return null;
     };
     for (const m of moves) {
       let p = P.get(m.p);
       if (!p && m.p[0] === "F" && m.p.indexOf(".") < 0) p = fresh(m.p.slice(1));
       const s = S.get(m.s);
-      if (!p || p.used || !s || s.frozen || s.segs.length || s.unc <= 0 || p.w < s.w || p.len < s.unc || p.root === s.id) continue;
+      if (!p || p.used || p.scrap || !s || s.frozen || s.segs.length || s.unc <= 0 || p.w < s.w || p.len < s.unc || p.root === s.id) continue;
       const u = s.unc;
       s.segs.push({ pid: p.id, u, w: s.w, ox: p.ox, oy: p.oy, root: p.root });
       s.unc = 0; p.used = s.id; p.useU = u;
+      /* 조각을 길이 방향으로 한 번 잘라 쓰고 남는 실제 조각 (다시 재활용은 안 함, 보여주기만)
+         옆: (조각 폭 - 줄 폭) × 조각 길이 전체, 끝: 줄 폭 × (조각 길이 - 줄 길이) */
+      if (p.w - s.w >= SCRW) P.set(p.id + ".s", { id: p.id + ".s", w: p.w - s.w, len: p.len, ox: p.ox + s.w, oy: p.oy, root: p.root, used: null, scrap: true });
+      if (p.len - u >= SCRL && s.w >= SCRW) P.set(p.id + ".e", { id: p.id + ".e", w: s.w, len: p.len - u, ox: p.ox, oy: p.oy + u, root: p.root, used: null, scrap: true });
       applied.push(m);
     }
     for (const s of S.values()) fresh(s.id);
@@ -87,7 +94,7 @@
       const ev = evaluate(slots, moves), ss = ev.S.get(s.id);
       let best = null, bs = Infinity;
       for (const p of ev.avail) {
-        if (!done.has(p.root) || p.w < s.w || p.len < ss.unc || p.root === s.id) continue;
+        if (p.scrap || !done.has(p.root) || p.w < s.w || p.len < ss.unc || p.root === s.id) continue;
         const waste = (p.w * p.len - s.w * ss.unc); /* 버려지는 면적이 가장 적은 조각 */
         if (waste < bs) { bs = waste; best = p; }
       }
@@ -356,10 +363,17 @@
     }
     y += rowH + 22;
     /* 남는 조각 */
+    const nUse = ev.avail.filter((p) => !p.scrap).length;
+    const area = ev.avail.reduce((a, p) => a + p.w * p.len, 0) / 1e6;
     const tt = el("text", { x: 0, y: y, "font-size": 12.5, "font-weight": 700, fill: "currentColor" }, layer);
-    tt.textContent = ev.avail.length ? "남는 조각 " + ev.avail.length + "개 · 끌어서 점선 칸에 놓기" : "남는 조각 없음";
+    tt.textContent = ev.avail.length ? "실제로 남는 조각 " + ev.avail.length + "개 · 합계 " + area.toFixed(2) + "m²" : "남는 조각 없음";
     const sub = el("text", { x: cw, y: y, "font-size": 11, fill: "currentColor", "text-anchor": "end", opacity: 0.6 }, layer);
-    sub.textContent = ev.avail.length ? "안 쓰면 버려져요" : "";
+    sub.textContent = "";
+    if (ev.avail.length) {
+      y += 17;
+      const t3 = el("text", { x: 0, y: y, "font-size": 11, fill: "currentColor", opacity: 0.65 }, layer);
+      t3.textContent = nUse ? "점선 테두리 조각은 끌어서 다른 줄에 쓸 수 있어요 · 회색은 한 번 잘라 쓰고 남은 조각" : "한 번 잘라 쓰고 남은 조각이에요 (다시 재활용은 안 해요)";
+    }
     y += 10;
     x = 0; rowH = 0;
     const tray = el("g", null, layer);
@@ -367,12 +381,13 @@
     list.forEach((p, k) => {
       const w = Math.max(p.w * s, 6), h = p.len * s;
       if (x > 0 && x + w > cw) { x = 0; y += rowH + 22; rowH = 0; }
-      const g = el("g", { class: "pc", "data-pid": p.id, transform: "translate(" + x + "," + y + ")" }, tray);
+      const g = el("g", { class: p.scrap ? "pc-scrap" : "pc", "data-pid": p.id, transform: "translate(" + x + "," + y + ")", opacity: p.scrap ? 0.6 : 1 }, tray);
       el("rect", { x: -8, y: -6, width: w + 16, height: h + 12, fill: "transparent" }, g);
       const inner = el("g", { class: intro && !RM ? "jp-pop" : "", style: "animation-delay:" + (delay + k * 0.06) + "s" }, g);
       const tg = el("g", { transform: "translate(" + -p.ox * s + "," + -p.oy * s + ")" }, inner);
       el("rect", { x: p.ox * s, y: p.oy * s, width: p.w * s, height: h, fill: "url(#jpTex)" }, tg);
-      el("rect", { width: w, height: h, fill: "none", stroke: st.sel === p.id ? "#1f8a5b" : "rgba(0,0,0,.45)", "stroke-width": st.sel === p.id ? 3 : 1, "stroke-dasharray": st.sel === p.id ? "" : "4 3" }, inner);
+      if (p.scrap) el("rect", { width: w, height: h, fill: "rgba(120,120,120,.45)", stroke: "rgba(0,0,0,.45)", "stroke-width": 1 }, inner);
+      else el("rect", { width: w, height: h, fill: "none", stroke: st.sel === p.id ? "#1f8a5b" : "rgba(0,0,0,.45)", "stroke-width": st.sel === p.id ? 3 : 1, "stroke-dasharray": st.sel === p.id ? "" : "4 3" }, inner);
       const t = el("text", { x: Math.max(w / 2, 32), y: h + 13, "font-size": 10.5, fill: "currentColor", "text-anchor": "middle" }, inner);
       t.textContent = fcm(p.w) + "×" + fm(p.len) + "m";
       geo.pieces.push({ p, g, x, y, w, h });
@@ -448,8 +463,9 @@
       li.querySelector(".no").textContent = c.no;
       li.querySelector(".d b").textContent = c.room.name + " " + (c.i + 1) + "번째 줄" + (c.w < RW ? " · 폭 " + fcm(c.w) + "만 사용" : "");
       const x = li.querySelector(".x");
-      if (uses.length) { x.className = "re"; x.textContent = "남는 폭 " + fcm(lo) + " → " + uses.join(", "); }
-      else x.textContent = lo >= MINW ? "남는 폭 " + fcm(lo) + " (안 씀)" : RW + "폭 그대로";
+      const left = ev.avail.filter((p) => p.root === c.id).map((p) => fcm(p.w) + "×" + fm(p.len) + "m");
+      if (uses.length) { x.className = "re"; x.textContent = "남는 폭 " + fcm(lo) + " → " + uses.join(", ") + (left.length ? " · 실제로 남는 조각 " + left.join(", ") : ""); }
+      else x.textContent = left.length ? "남는 조각 " + left.join(", ") + " (안 씀)" : lo > 0 ? "남는 폭 " + fcm(lo) + " (자투리)" : RW + "폭 그대로";
       li.querySelector(".len").textContent = fm(c.unc) + "m";
       ol.append(li);
     }
@@ -534,6 +550,7 @@
   let drag = null;
   $("jBoard").addEventListener("pointerdown", (e) => {
     if (st.busy || !geo || !geo.svg) return;
+    if (e.target.closest(".pc-scrap")) { toast("한 번 잘라 쓰고 남은 조각이라 다시 재활용하지 않아요"); return; }
     const pc = e.target.closest(".pc");
     if (pc) {
       const it = geo.pieces.find((q) => q.g === pc); if (!it) return;
