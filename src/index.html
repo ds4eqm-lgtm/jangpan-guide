@@ -800,7 +800,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 <script src="orient.js?v=2026.11.30a"></script>
 <script src="camera.js?v=2026.11.30a"></script>
 <script src="samcut.js?v=2026.11.30a"></script>
-<script src="jangpan.js?v=2026.12.14b"></script>
+<script src="jangpan.js?v=202603J"></script>
 <script>
 (function(){
 "use strict";
@@ -831,7 +831,7 @@ const FLOORISH=new Set(["floor","flooring"]);
 /* 창문, 문, 바깥 풍경: 이 둘레에 떨어져 있는 바닥 조각은 베란다나 창밖으로 봄 */
 const OPENING=new Set(["windowpane","door","screen door","curtain","blind","railing","bannister","fence","sky","building","skyscraper","house","tree","mountain","hill","palm"]);
 const HEIC_URL="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";
-const VERSION="2026.12.14b";
+const VERSION="202603J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
 const bust=u=>u+(u.indexOf("?")<0?"?":"&")+"v="+VERSION;
 const PICK_KEY="floorPickAt";
 /* 바닥을 다 깐 뒤 사진 위 안내 */
@@ -875,7 +875,7 @@ $("gpuNote").textContent="버전 "+VERSION;
 /* 카카오톡 같은 앱 안 브라우저가 옛날 화면을 붙잡고 있을 때: version.txt 가 더 새 버전이면 주소 끝에 버전을 붙여 새로 엶 (한 번만) */
 try{
   fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{
-    t=(t||"").trim();if(!/^\d{4}\.\d{2}\.\d{2}[a-z]*$/.test(t)||t===VERSION)return;
+    t=(t||"").trim();if(!/^(\d{4}\.\d{2}\.\d{2}[a-z]*|\d{6,}J)$/.test(t)||t===VERSION)return;
     let done="";try{done=sessionStorage.getItem("fpReload")||"";}catch(e){}
     if(done===t)return;
     try{sessionStorage.setItem("fpReload",t);}catch(e){}
