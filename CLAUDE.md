@@ -1,0 +1,24 @@
+# jangpan-guide 작업 규칙 (중요)
+
+장판(1500폭) 구매 가이드. floor-preview(데코타일 구매 가이드)를 바탕으로 만든 별도 저장소다. 두 저장소는 서로 영향 없음.
+이 저장소는 코드 압축(minify) 구조다. 반드시 지켜라.
+
+## 원본과 압축본
+- 원본(사람이 읽는 코드)은 `src/` 안에만 있다: `src/index.html`, `src/products.js`, `src/jangpan.js`(장판 계산기),
+  `src/refine.js`, `src/orient.js`, `src/camera.js`, `src/samcut.js`
+- 루트의 같은 이름 파일들은 빌드로 생성된 **압축본**이다. 손으로 고치지 마라.
+- 에셋(fonts, tiles, models, brand, thumbs, sample, licenses)은 루트에 그대로 둔다.
+
+## 수정 방법
+1. `src/` 안의 해당 파일을 고친다.
+2. 버전을 바꿨으면 `src/index.html`의 `const VERSION="..."`만 고친다 (version.txt는 빌드가 맞춤).
+3. 루트에서 `./build.sh` 실행 → 루트에 압축본 생성 + version.txt 갱신.
+4. `git add -A && git commit && git push` 로 배포. 커밋에 src/와 압축본이 같이 들어가야 한다.
+
+## 배포
+- GitHub Pages 가 main 브랜치 루트를 서빙. `.nojekyll` 지우지 마라.
+- 주소: https://ds4eqm-lgtm.github.io/jangpan-guide/ (커스텀 도메인 없음. CNAME 넣지 마라, 데코타일 쪽 도메인과 겹침)
+
+## 커밋 서명
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01BGqePryQZJy6PENTDoZnm5
