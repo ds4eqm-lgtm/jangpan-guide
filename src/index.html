@@ -735,7 +735,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
           <div><b id="jRollName">1500폭 장판</b><span>방 크기만 넣으면 필요한 길이를 10cm 단위로 계산하고, 남는 장판을 옆 공간에 이어 쓰는 방법까지 보여드려요</span></div>
         </div>
         <div class="jp-opt jp-wopt jp-kopt"><span class="t">장판 종류<small id="jKindNote">무늬 맞춤 없이 이어 붙여요</small></span><div class="jp-seg" id="jKind" role="group" aria-label="장판 종류"></div></div>
-        <div class="jp-opt jp-wopt"><span class="t">장판 폭<small>고른 폭으로 다시 계산해요</small></span><div class="jp-seg" id="jWidth" role="group" aria-label="장판 폭"></div></div>
+        <div class="jp-opt jp-wopt"><span class="t">장판 폭<small id="jWidthNote">고른 폭으로 다시 계산해요</small></span><div class="jp-seg" id="jWidth" role="group" aria-label="장판 폭"></div></div>
         <div class="rooms" id="cRooms"></div>
         <button type="button" class="room-add" id="cAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>공간 추가</button>
         <div class="jp-opts">
@@ -808,7 +808,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 <script src="orient.js?v=2026.11.30a"></script>
 <script src="camera.js?v=2026.11.30a"></script>
 <script src="samcut.js?v=2026.11.30a"></script>
-<script src="jangpan.js?v=202608J"></script>
+<script src="jangpan.js?v=202609J"></script>
 <script>
 (function(){
 "use strict";
@@ -839,7 +839,7 @@ const FLOORISH=new Set(["floor","flooring"]);
 /* 창문, 문, 바깥 풍경: 이 둘레에 떨어져 있는 바닥 조각은 베란다나 창밖으로 봄 */
 const OPENING=new Set(["windowpane","door","screen door","curtain","blind","railing","bannister","fence","sky","building","skyscraper","house","tree","mountain","hill","palm"]);
 const HEIC_URL="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";
-const VERSION="202608J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
+const VERSION="202609J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
 const bust=u=>u+(u.indexOf("?")<0?"?":"&")+"v="+VERSION;
 const PICK_KEY="floorPickAt";
 /* 바닥을 다 깐 뒤 사진 위 안내 */
@@ -1762,8 +1762,9 @@ function calibrateScale(){
 /* ---------- 제품 ---------- */
 /* 제품 크기 글씨: 헤링본처럼 그림 한 장에 판재가 여러 장이면 판재 한 장 크기 */
 function pdims(p){return [+(p.plankW||p.width),+(p.plankH||p.height)];}
-function sizeText(p){if(p.pattern==="sheet")return (window.SHEET?SHEET.rollW:1500)+"폭 · 10cm 단위 재단";const [a,b]=pdims(p);return Math.min(a,b)+" × "+Math.max(a,b)+" mm";}
-function specText(p){if(p.pattern==="sheet")return (window.SHEET?SHEET.rollW:1500)+"폭 장판 · 10cm 단위로 잘라서 판매";
+const sheetW=p=>((p.widths&&p.widths.length?p.widths:(window.SHEET&&SHEET.widths)||[1500]).join(", "))+"폭";
+function sizeText(p){if(p.pattern==="sheet")return sheetW(p)+" · 10cm 단위 재단";const [a,b]=pdims(p);return Math.min(a,b)+" × "+Math.max(a,b)+" mm";}
+function specText(p){if(p.pattern==="sheet")return sheetW(p)+" 장판 · 10cm 단위로 잘라서 판매";
   const pat={stagger:"엇갈림 시공",half:"반장 엇갈림 시공",grid:"바둑판 시공",herringbone:"헤링본 시공"}[p.pattern]||"";
   const [a,b]=pdims(p);
   return Math.min(a,b)+" × "+Math.max(a,b)+" mm"+(pat?" · "+pat:"");

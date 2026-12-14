@@ -7,6 +7,7 @@
 // pattern sheet 장판 (이어진 한 장, 줄눈 없음)
 // short   장판계산기 종류 버튼에 쓰는 짧은 이름
 // repeat  무늬 반복 길이 mm. 여러 줄을 이어 붙일 때 무늬를 맞추려고 2번째 줄부터 이 길이만큼 더 자름 (우드는 0)
+// widths  이 장판이 나오는 폭 mm (없으면 아래 SHEET.widths 전부). 대리석은 1800폭만
 // url     제품 판매 페이지 주소 (없으면 빈칸 "")
 // 대리석 무늬 이미지(JM450, JM600)는 임시로 만든 그림 (정사각 2 x 2 칸). 실제 제품 사진이 오면 같은 이름으로 바꾸고 width, height 를 실제 크기로
 
@@ -40,6 +41,7 @@ window.PRODUCTS = [
     height: 900,
     pattern: "sheet",
     repeat: 450,
+    widths: [1800],
     url: ""
   },
   {
@@ -54,6 +56,7 @@ window.PRODUCTS = [
     height: 1200,
     pattern: "sheet",
     repeat: 600,
+    widths: [1800],
     url: ""
   }
 ];

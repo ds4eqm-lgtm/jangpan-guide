@@ -244,7 +244,7 @@
     const p = PRODS.find((q) => q.code === code); if (!p) return;
     useProd(p);
     for (const q of $("jKind").children) q.setAttribute("aria-pressed", String(q.dataset.code === code));
-    nameHero();
+    buildWidths();
     $("jKindNote").textContent = REP ? "여러 줄을 이어 붙일 때 무늬를 맞추려고 2번째 줄부터 " + fcm(REP) + "씩 더 잘라요" : "무늬 맞춤 없이 이어 붙여요";
     try { const i = (window.PRODUCTS || []).indexOf(p); if (i >= 0 && window.jpSelectProduct) window.jpSelectProduct(i); } catch (x) {}
     schedule(0);
@@ -263,11 +263,20 @@
     $("jHelpW").textContent = Math.round(v / 10) + "cm";
     schedule(0);
   }
-  $("jWidth").textContent = "";
-  for (const v of SH.widths || [RW]) {
-    const b = document.createElement("button"); b.type = "button"; b.dataset.v = v; b.textContent = v + "폭";
-    b.setAttribute("aria-pressed", String(v === RW)); $("jWidth").append(b);
+  /* 고를 수 있는 폭은 장판 종류마다 다름 (products.js 의 widths, 없으면 SHEET.widths). 대리석은 1800폭만 */
+  function buildWidths() {
+    const ws = (PROD.widths && PROD.widths.length ? PROD.widths : SH.widths || [RW]).map(Number);
+    if (ws.indexOf(RW) < 0) RW = ws[0];
+    $("jWidth").textContent = "";
+    for (const v of ws) {
+      const b = document.createElement("button"); b.type = "button"; b.dataset.v = v; b.textContent = v + "폭";
+      b.setAttribute("aria-pressed", String(v === RW)); $("jWidth").append(b);
+    }
+    $("jWidthNote").textContent = ws.length > 1 ? "고른 폭으로 다시 계산해요" : (PROD.short || PROD.name || "이 장판") + "은 " + ws[0] + "폭만 있어요";
+    $("jHelpW").textContent = Math.round(RW / 10) + "cm";
+    nameHero();
   }
+  buildWidths();
   $("jWidth").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b && +b.dataset.v !== RW) setWidth(+b.dataset.v); });
 
   function readRooms() {
