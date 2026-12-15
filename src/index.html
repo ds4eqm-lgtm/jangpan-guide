@@ -528,6 +528,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 :root[data-theme="dark"] #tutCard .dsc{color:#aeb6c0}
 :root[data-theme="dark"] #tutDots i{background:#3a4350}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #tutCard{background:#1b2430;color:#fff}:root:not([data-theme="light"]) #tutCard .ttl{color:#fff}:root:not([data-theme="light"]) #tutCard .dsc{color:#aeb6c0}:root:not([data-theme="light"]) #tutDots i{background:#3a4350}}
+#verBar{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:9999;border:0;border-radius:999px;padding:10px 18px;background:#1a1a1a;color:#fcdf33;font:inherit;font-family:"PretendardB",var(--font);font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.25);white-space:nowrap;cursor:pointer}
 /* ===== 장판 계산기 (jangpan.js) ===== */
 #colorPanel,#ctPanel,.fstrip{display:none!important}
 .ppill{pointer-events:none!important}
@@ -813,7 +814,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 <script src="orient.js?v=2026.11.30a"></script>
 <script src="camera.js?v=2026.11.30a"></script>
 <script src="samcut.js?v=2026.11.30a"></script>
-<script src="jangpan.js?v=202610J"></script>
+<script src="jangpan.js?v=202611J"></script>
 <script>
 (function(){
 "use strict";
@@ -844,7 +845,7 @@ const FLOORISH=new Set(["floor","flooring"]);
 /* 창문, 문, 바깥 풍경: 이 둘레에 떨어져 있는 바닥 조각은 베란다나 창밖으로 봄 */
 const OPENING=new Set(["windowpane","door","screen door","curtain","blind","railing","bannister","fence","sky","building","skyscraper","house","tree","mountain","hill","palm"]);
 const HEIC_URL="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";
-const VERSION="202610J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
+const VERSION="202611J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
 const bust=u=>u+(u.indexOf("?")<0?"?":"&")+"v="+VERSION;
 const PICK_KEY="floorPickAt";
 /* 바닥을 다 깐 뒤 사진 위 안내 */
@@ -885,16 +886,46 @@ function samAllowed(){
 
 if(SHOP.name){const l=$("logo");if(l)l.alt=SHOP.name;}
 $("gpuNote").textContent="버전 "+VERSION;
-/* 카카오톡 같은 앱 안 브라우저가 옛날 화면을 붙잡고 있을 때: version.txt 가 더 새 버전이면 주소 끝에 버전을 붙여 새로 엶 (한 번만) */
-try{
-  fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{
-    t=(t||"").trim();if(!/^(\d{4}\.\d{2}\.\d{2}[a-z]*|\d{6,}J)$/.test(t)||t===VERSION)return;
-    let done="";try{done=sessionStorage.getItem("fpReload")||"";}catch(e){}
-    if(done===t)return;
-    try{sessionStorage.setItem("fpReload",t);}catch(e){}
-    const u=new URL(location.href);u.searchParams.set("v",t);location.replace(u.toString());
-  }).catch(()=>{});
-}catch(e){}
+/* 새 버전 자동 업데이트
+   카카오톡 앱 안 브라우저나 홈 화면에 추가한 앱이 옛날 화면을 붙잡고 있을 때: version.txt 가 더 새 버전이면 새로 엶
+   열 때, 다른 앱 갔다가 돌아올 때(30초 넘게 지났으면), 켜둔 채로 30분마다 확인
+   손님이 사진을 올렸거나 계산기에 숫자를 넣고 있으면 바로 새로 열지 않고 위에 "눌러서 업데이트" 띠만 띄움 */
+const verRe=/^(\d{4}\.\d{2}\.\d{2}[a-z]*|\d{6,}J)$/;
+let verLast=0;
+function verBusy(){
+  try{
+    if(S.histId)return true;
+    if(document.body.dataset.sheet)return true;
+    for(const i of document.querySelectorAll("#calcPanel input"))if(i.value&&i.type!=="checkbox")return true;
+  }catch(e){}
+  return false;
+}
+function verReload(t){
+  try{sessionStorage.setItem("fpReload",t);}catch(e){}
+  const u=new URL(location.href);u.searchParams.set("v",t);location.replace(u.toString());
+}
+function verBar(t){
+  if($("verBar"))return;
+  const b=document.createElement("button");b.type="button";b.id="verBar";
+  b.textContent="새 버전이 나왔어요 · 눌러서 업데이트";
+  b.onclick=()=>verReload(t);
+  document.body.append(b);
+}
+function verCheck(first){
+  verLast=Date.now();
+  try{
+    fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{
+      t=(t||"").trim();if(!verRe.test(t)||t===VERSION)return;
+      let done="";try{done=sessionStorage.getItem("fpReload")||"";}catch(e){}
+      if(first&&done===t)return; /* 방금 새로 열었는데도 같으면(캐시) 무한 새로고침 방지 */
+      if(first||!verBusy())verReload(t);else verBar(t);
+    }).catch(()=>{});
+  }catch(e){}
+}
+verCheck(true);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-verLast>30000)verCheck(false);});
+window.addEventListener("pageshow",e=>{if(e.persisted&&Date.now()-verLast>30000)verCheck(false);});
+setInterval(()=>{if(document.visibilityState==="visible")verCheck(false);},30*60*1000);
 window.addEventListener("error",e=>{
   if(!e||!e.filename||e.filename.indexOf(location.origin)!==0)return;
   /* 크기 감시(ResizeObserver) 경고는 화면이 한 번 더 맞춰질 때 브라우저가 내는 알림일 뿐이라 무시 */
