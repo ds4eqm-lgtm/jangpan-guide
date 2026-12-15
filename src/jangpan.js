@@ -347,7 +347,7 @@
      치수선은 바닥 높이(3D)에 그리고, 글씨는 늘 똑바로 읽히게 화면 위에 따로 얹음(돌릴 때마다 자리 다시 계산)
      뒤 벽과 왼쪽 벽, 문과 창은 방처럼 보이게 넣은 예시. 옆으로 밀면 돌아감 */
   const WALL = 2300, DOOR_W = 900, DOOR_H = 2100;
-  const rz3 = {};
+  const rz3 = {}, zm3 = {};
   const DIMC = "#5b6472", WOODC = "#b8783f";
   function draw3D(ev, intro) {
     /* 공간 카드마다 사이즈 입력 바로 밑에 그 공간 깔리는 모습을 붙임 */
@@ -371,7 +371,9 @@
       foot.innerHTML = "<span></span>";
       if (isTight(r, o)) { const wn = document.createElement("small"); wn.textContent = "폭이 딱 맞아 여유 없음"; foot.append(wn); }
       foot.querySelector("span").textContent = cutsR.length ? Object.keys(grp).sort((a, b) => b - a).map((u) => fm(+u) + "m × " + grp[u] + "장").join(" + ") : "새로 자를 장판 없음 (전부 재활용)";
-      const sc = mk("r3-scene", { width: px(W), height: px(H), marginLeft: px(-W / 2), marginTop: px(-H / 2 + WH * 0.16) }, box);
+      /* 확대 층: 두 손가락 벌리기, 두 번 톡, +- 버튼으로 크게 보기 (방 그림만 커지고 글씨 크기는 그대로) */
+      const zl = mk("r3-zoom", null, box);
+      const sc = mk("r3-scene", { width: px(W), height: px(H), marginLeft: px(-W / 2), marginTop: px(-H / 2 + WH * 0.16) }, zl);
       if (rz3[r.id] == null) rz3[r.id] = 35;
       /* 바닥 */
       const fl = mk("r3-floor", { width: px(W), height: px(H) }, sc);
@@ -437,6 +439,7 @@
             if (ok) break;
             const m = mm.getBoundingClientRect();
             const x0 = m.left - bb.left, y0 = m.top - bb.top;
+            if (x0 < -2 || y0 < -2 || x0 > bb.width + 2 || y0 > bb.height - 34) continue; /* 확대해서 화면 밖으로 나간 자리는 글씨 안 띄움 */
             k.t.textContent = txt; k.t.style.display = ""; k.t.style.visibility = "hidden";
             const tw = k.t.offsetWidth, th = k.t.offsetHeight;
             const x = Math.min(Math.max(x0, tw / 2 + 4), bb.width - tw / 2 - 4), y = Math.min(Math.max(y0, th / 2 + 6), bb.height - th / 2 - 46);
@@ -449,12 +452,72 @@
       };
       const setRot = () => { sc.style.transform = "rotateX(60deg) rotateZ(" + rz3[r.id] + "deg)"; requestAnimationFrame(place); };
       setRot();
-      /* 옆으로 밀어서 돌리기 */
-      let sx = null, r0 = 0;
-      box.addEventListener("pointerdown", (e) => { sx = e.clientX; r0 = rz3[r.id]; });
-      box.addEventListener("pointermove", (e) => { if (sx == null) return; rz3[r.id] = Math.max(4, Math.min(86, r0 - (e.clientX - sx) * 0.45)); setRot(); });
-      const end = () => { sx = null; };
-      box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end); box.addEventListener("pointerleave", end);
+      /* 확대 상태 (공간마다 기억) */
+      const zs = zm3[r.id] || (zm3[r.id] = { z: 1, x: 0, y: 0 });
+      const ZMAX = 3.5;
+      const zbt = mk("r3-zbtn", null, box);
+      zbt.innerHTML = '<button type="button" data-z="in" aria-label="크게 보기">+</button><button type="button" data-z="out" aria-label="작게 보기">−</button>';
+      const clampZ = () => {
+        const bw = box.clientWidth, bh = box.clientHeight;
+        zs.z = Math.max(1, Math.min(ZMAX, zs.z));
+        zs.x = Math.min(0, Math.max(bw - bw * zs.z, zs.x)); zs.y = Math.min(0, Math.max(bh - bh * zs.z, zs.y));
+        if (zs.z <= 1.001) { zs.z = 1; zs.x = 0; zs.y = 0; }
+      };
+      const applyZ = () => {
+        clampZ();
+        zl.style.transform = "translate(" + px(zs.x) + "," + px(zs.y) + ") scale(" + zs.z.toFixed(3) + ")";
+        box.classList.toggle("zoomed", zs.z > 1);
+        box.style.touchAction = zs.z > 1 ? "none" : "pan-y"; /* 확대했을 땐 한 손가락으로 그림 이동 */
+        requestAnimationFrame(place);
+      };
+      /* 화면 점(cx, cy) 자리를 그대로 두고 배율만 바꿈 */
+      const zoomAt = (nz, cx, cy) => { const k = Math.max(1, Math.min(ZMAX, nz)) / zs.z; zs.x = cx - (cx - zs.x) * k; zs.y = cy - (cy - zs.y) * k; zs.z *= k; applyZ(); };
+      const local = (e) => { const b = box.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+      zbt.addEventListener("pointerdown", (e) => e.stopPropagation());
+      zbt.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; zoomAt(zs.z * (b.dataset.z === "in" ? 1.5 : 1 / 1.5), box.clientWidth / 2, (box.clientHeight - 30) / 2); });
+      /* 손가락: 하나면 (확대 전) 옆으로 밀어 돌리기, (확대 후) 그림 이동. 둘이면 벌리고 오므려 확대 */
+      const pts = new Map();
+      let g = null, lastTap = { t: 0, x: 0, y: 0 };
+      const startGesture = () => {
+        const a = [...pts.values()];
+        if (a.length >= 2) {
+          const [p1, p2] = a; const mx = (p1[0] + p2[0]) / 2, my = (p1[1] + p2[1]) / 2;
+          g = { kind: "pinch", d0: Math.hypot(p1[0] - p2[0], p1[1] - p2[1]) || 1, z0: zs.z, x0: zs.x, y0: zs.y, mx0: mx, my0: my };
+        } else if (a.length === 1) {
+          g = { kind: zs.z > 1 ? "pan" : "rot", sx: a[0][0], sy: a[0][1], x0: zs.x, y0: zs.y, r0: rz3[r.id], moved: false };
+        } else g = null;
+      };
+      box.addEventListener("pointerdown", (e) => { pts.set(e.pointerId, local(e)); try { box.setPointerCapture(e.pointerId); } catch (x) {} startGesture(); });
+      box.addEventListener("pointermove", (e) => {
+        if (!pts.has(e.pointerId) || !g) return;
+        pts.set(e.pointerId, local(e));
+        const a = [...pts.values()];
+        if (g.kind === "pinch" && a.length >= 2) {
+          const [p1, p2] = a; const d = Math.hypot(p1[0] - p2[0], p1[1] - p2[1]); const mx = (p1[0] + p2[0]) / 2, my = (p1[1] + p2[1]) / 2;
+          const nz = Math.max(1, Math.min(ZMAX, g.z0 * d / g.d0));
+          /* 처음 두 손가락 가운데 있던 그림 자리가 지금 가운데로 오게 */
+          const cxp = (g.mx0 - g.x0) / g.z0, cyp = (g.my0 - g.y0) / g.z0;
+          zs.z = nz; zs.x = mx - cxp * nz; zs.y = my - cyp * nz; applyZ();
+        } else if (a.length === 1) {
+          const dx = a[0][0] - g.sx, dy = a[0][1] - g.sy;
+          if (Math.hypot(dx, dy) > 6) g.moved = true;
+          if (g.kind === "pan") { zs.x = g.x0 + dx; zs.y = g.y0 + dy; applyZ(); }
+          else if (g.kind === "rot") { rz3[r.id] = Math.max(4, Math.min(86, g.r0 - dx * 0.45)); setRot(); }
+        }
+      });
+      const end = (e) => {
+        const p = pts.get(e.pointerId); pts.delete(e.pointerId);
+        /* 두 번 톡: 크게(2.2배) 또는 원래대로 */
+        if (e.type === "pointerup" && p && g && g.kind !== "pinch" && !g.moved && pts.size === 0) {
+          const now = Date.now();
+          if (now - lastTap.t < 320 && Math.hypot(p[0] - lastTap.x, p[1] - lastTap.y) < 30) { if (zs.z > 1) { zs.z = 1; applyZ(); } else zoomAt(2.2, p[0], p[1]); lastTap.t = 0; }
+          else lastTap = { t: now, x: p[0], y: p[1] };
+        }
+        startGesture();
+      };
+      box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
+      box.addEventListener("wheel", (e) => { if (!e.ctrlKey && zs.z <= 1) return; e.preventDefault(); const [cx, cy] = local(e); zoomAt(zs.z * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)), cx, cy); }, { passive: false });
+      requestAnimationFrame(applyZ);
       r.el.append(box);
       requestAnimationFrame(place);
     });
