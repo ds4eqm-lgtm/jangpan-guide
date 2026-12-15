@@ -331,7 +331,6 @@
     $("jSave").textContent = fm(save);
     $("jBase").textContent = "따로 사면 " + fm(st.base) + "m";
     panel.querySelector(".jp-stats .sv").classList.toggle("zero", save <= 0);
-    $("jSub").textContent = st.rooms.length ? RW + "폭 장판 " + fm(tot) + "m · 10cm 단위로 잘라 드려요" : "가로 세로를 넣으면 바로 계산해요";
     /* 공간별 한 줄 설명 */
     for (const r of st.rooms) {
       const ss = st.slots.filter((s) => s.room.id === r.id);
