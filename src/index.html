@@ -786,7 +786,6 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
         <button type="button" class="room-add" id="cAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>공간 추가</button>
         <div class="jp-opts">
           <div class="jp-opt"><span class="t">끝 여유분<small>줄마다 길이에 더함</small></span><div class="jp-seg" id="jMargin" role="group" aria-label="끝 여유분"><button type="button" data-v="0" aria-pressed="false">없음</button><button type="button" data-v="100" aria-pressed="true">10cm</button><button type="button" data-v="200" aria-pressed="false">20cm</button></div></div>
-          <label class="jp-opt jp-sw"><span class="t">벽 꺾어올림 시공<small>가로 세로 10cm씩 더함</small></span><input type="checkbox" id="jTurn"><i aria-hidden="true"></i></label>
         </div>
         <div class="jp-res" aria-live="polite">
           <div class="jp-tape" aria-hidden="true"></div>
@@ -842,7 +841,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 <script src="orient.js?v=2026.11.30a"></script>
 <script src="camera.js?v=2026.11.30a"></script>
 <script src="samcut.js?v=2026.11.30a"></script>
-<script src="jangpan.js?v=202617J"></script>
+<script src="jangpan.js?v=202618J"></script>
 <script>
 (function(){
 "use strict";
@@ -873,7 +872,7 @@ const FLOORISH=new Set(["floor","flooring"]);
 /* 창문, 문, 바깥 풍경: 이 둘레에 떨어져 있는 바닥 조각은 베란다나 창밖으로 봄 */
 const OPENING=new Set(["windowpane","door","screen door","curtain","blind","railing","bannister","fence","sky","building","skyscraper","house","tree","mountain","hill","palm"]);
 const HEIC_URL="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";
-const VERSION="202617J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
+const VERSION="202618J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
 const bust=u=>u+(u.indexOf("?")<0?"?":"&")+"v="+VERSION;
 const PICK_KEY="floorPickAt";
 /* 바닥을 다 깐 뒤 사진 위 안내 */

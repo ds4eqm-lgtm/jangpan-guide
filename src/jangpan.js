@@ -236,7 +236,7 @@
     for (const q of $("jMargin").children) q.setAttribute("aria-pressed", String(q === b));
     schedule(0);
   });
-  $("jTurn").addEventListener("change", (e) => { opt.turn = e.target.checked ? 100 : 0; schedule(0); });
+  /* 벽 꺾어올림 시공 옵션은 뺌 (opt.turn 은 늘 0) */
   /* 장판 폭 고르기 (1500폭, 1800폭) */
   function nameHero() { $("jRollName").textContent = RW + "폭 " + (PROD.name || "장판"); }
   /* 장판 종류 고르기: 위 사진 미리보기도 같은 장판으로 바꿈 */
