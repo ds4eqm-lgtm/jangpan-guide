@@ -660,6 +660,9 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 .r3-tag{position:absolute;transform:translate(-50%,-50%);padding:2px 7px;border-radius:99px;background:rgba(255,255,255,.94);box-shadow:0 1px 3px rgba(0,0,0,.18);font-size:11px;line-height:1.35;white-space:nowrap;color:#5b6472;font-weight:600}
 .r3-tag.w{color:#9a5f27}
 .r3-tag.re{background:#1f8a5b;color:#fff}
+.jp .room-add{height:54px;margin-top:12px;gap:8px;border:2px solid #1a1a1a;border-radius:14px;background:var(--yel,#fcdf33);color:#1a1a1a;font-family:"PretendardB",var(--font);font-size:17px;letter-spacing:-.02em;box-shadow:0 3px 0 #1a1a1a}
+.jp .room-add svg{width:20px;height:20px;stroke-width:2.8}
+.jp .room-add:focus,.jp .room-add:active{background:var(--yel,#fcdf33);transform:translateY(2px);box-shadow:0 1px 0 #1a1a1a}
 /* 재단 요청 */
 .jp-cuts{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:cut}
 .jp-cuts li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
@@ -841,7 +844,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 <script src="orient.js?v=2026.11.30a"></script>
 <script src="camera.js?v=2026.11.30a"></script>
 <script src="samcut.js?v=2026.11.30a"></script>
-<script src="jangpan.js?v=202618J"></script>
+<script src="jangpan.js?v=202619J"></script>
 <script>
 (function(){
 "use strict";
@@ -872,7 +875,7 @@ const FLOORISH=new Set(["floor","flooring"]);
 /* 창문, 문, 바깥 풍경: 이 둘레에 떨어져 있는 바닥 조각은 베란다나 창밖으로 봄 */
 const OPENING=new Set(["windowpane","door","screen door","curtain","blind","railing","bannister","fence","sky","building","skyscraper","house","tree","mountain","hill","palm"]);
 const HEIC_URL="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";
-const VERSION="202618J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
+const VERSION="202619J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
 const bust=u=>u+(u.indexOf("?")<0?"?":"&")+"v="+VERSION;
 const PICK_KEY="floorPickAt";
 /* 바닥을 다 깐 뒤 사진 위 안내 */
