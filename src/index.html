@@ -622,14 +622,14 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 .jp-sec{position:relative}
 /* 공간별 입체 보기 (CSS 3D) */
 .jp-3d{display:grid;gap:12px}
-.r3{position:relative;height:340px;border-radius:16px;overflow:hidden;perspective:1000px;perspective-origin:50% 30%;background:linear-gradient(180deg,#fbfaf6 0%,#efede6 100%);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.r3{position:relative;height:290px;margin-top:12px;border-radius:16px;overflow:hidden;perspective:1000px;perspective-origin:50% 30%;background:linear-gradient(180deg,#fbfaf6 0%,#efede6 100%);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 :root[data-theme="dark"] .r3{background:linear-gradient(180deg,#2a2a2a,#1c1c1c)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .r3{background:linear-gradient(180deg,#2a2a2a,#1c1c1c)}}
 .r3:active{cursor:grabbing}
 .r3-cap{position:absolute;left:12px;top:10px;right:12px;z-index:2;pointer-events:none;line-height:1.3}
 .r3-cap b{display:block;font-family:"PretendardB",var(--font);font-size:13.5px;color:var(--rc,#1a1a1a)}
 .r3-cap span{font-size:11.5px;color:var(--muted)}
-.r3-scene{position:absolute;left:50%;top:56%;transform-style:preserve-3d;transform-origin:50% 50%}
+.r3-scene{position:absolute;left:50%;top:48%;transform-style:preserve-3d;transform-origin:50% 50%}
 .r3-floor{position:absolute;left:0;top:0;overflow:hidden;background:#ddd;box-shadow:0 0 0 2px var(--rc,#1a1a1a)}
 .r3-strip{position:absolute;left:0;top:0;transform-origin:0 0}
 .r3-seg{position:absolute;left:0;background-repeat:repeat}
@@ -790,11 +790,6 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
         <div class="jp-opts">
           <div class="jp-opt"><span class="t">끝 여유분<small>줄마다 길이에 더함</small></span><div class="jp-seg" id="jMargin" role="group" aria-label="끝 여유분"><button type="button" data-v="0" aria-pressed="false">없음</button><button type="button" data-v="100" aria-pressed="true">10cm</button><button type="button" data-v="200" aria-pressed="false">20cm</button></div></div>
         </div>
-        <section class="jp-sec" aria-labelledby="j3dH">
-          <div class="jp-sec-h"><h3 id="j3dH">깔리는 모습</h3><span class="jp-leg">옆으로 밀면 돌아가요</span></div>
-          <p class="jp-help">남는 장판은 자동으로 옆 공간에 이어 붙여 계산해요. 회색은 방 가로 세로, 갈색은 장판 폭, 초록은 다른 공간에서 남은 장판을 이어 쓴 줄이에요. 문과 창 위치는 예시예요</p>
-          <div class="jp-3d" id="j3d"></div>
-        </section>
         <div class="jp-res" aria-live="polite">
           <div class="jp-tape" aria-hidden="true"></div>
           <p class="jp-res-h">총 필요 길이</p>
@@ -844,7 +839,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 <script src="orient.js?v=2026.11.30a"></script>
 <script src="camera.js?v=2026.11.30a"></script>
 <script src="samcut.js?v=2026.11.30a"></script>
-<script src="jangpan.js?v=202620J"></script>
+<script src="jangpan.js?v=202621J"></script>
 <script>
 (function(){
 "use strict";
@@ -875,7 +870,7 @@ const FLOORISH=new Set(["floor","flooring"]);
 /* 창문, 문, 바깥 풍경: 이 둘레에 떨어져 있는 바닥 조각은 베란다나 창밖으로 봄 */
 const OPENING=new Set(["windowpane","door","screen door","curtain","blind","railing","bannister","fence","sky","building","skyscraper","house","tree","mountain","hill","palm"]);
 const HEIC_URL="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";
-const VERSION="202620J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
+const VERSION="202621J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
 const bust=u=>u+(u.indexOf("?")<0?"?":"&")+"v="+VERSION;
 const PICK_KEY="floorPickAt";
 /* 바닥을 다 깐 뒤 사진 위 안내 */

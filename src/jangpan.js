@@ -11,7 +11,7 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const panel = $("calcPanel");
-  if (!panel || !$("j3d")) return;
+  if (!panel || !$("cRooms")) return;
 
   const SH = window.SHEET || { rollW: 1500, unit: 100 };
   let RW = SH.rollW; /* 지금 고른 장판 폭. 폭을 바꾸면 전부 다시 계산 */
@@ -350,28 +350,20 @@
   const rz3 = {};
   const DIMC = "#5b6472", WOODC = "#b8783f";
   function draw3D(ev, intro) {
-    const host = $("j3d"); if (!host) return;
-    host.textContent = "";
-    if (!st.rooms.length) { const p = document.createElement("p"); p.className = "jp-empty"; p.textContent = "공간 크기를 넣으면 방 모양으로 깔린 모습이 나와요"; host.append(p); return; }
-    const cw = Math.max(240, host.clientWidth || 340);
+    /* 공간 카드마다 사이즈 입력 바로 밑에 그 공간 깔리는 모습을 붙임 */
+    for (const old of $("cRooms").querySelectorAll(".r3")) old.remove();
     const px = (v) => v.toFixed(2) + "px";
     const mk = (cls, css, parent) => { const e = document.createElement("div"); if (cls) e.className = cls; if (css) Object.assign(e.style, css); if (parent) parent.append(e); return e; };
     let d = 0;
     st.rooms.forEach((r) => {
       const Wm = r.w + opt.turn, Hm = r.h + opt.turn;
+      const cw = Math.max(240, (r.el.clientWidth || 340) - 24);
       const ss0 = st.slots.filter((q) => q.room.id === r.id);
       if (!ss0.length) return;
       const o = ss0[0].o, last = ss0[ss0.length - 1];
       const s = Math.min((cw * 0.56) / Math.max(Wm, Hm), 175 / Math.max(Wm, Hm), 140 / WALL);
       const W = Wm * s, H = Hm * s, WH = WALL * s;
       const box = mk("r3"); box.style.setProperty("--rc", r.color);
-      /* 위 글씨: 공간 이름, 크기, 방향, 줄 수와 길이 */
-      const cap = mk("r3-cap", null, box);
-      const nRe = ss0.reduce((a, q) => a + ev.S.get(q.id).segs.length, 0);
-      const lenT = ss0.length > 1 && last.L !== ss0[0].L ? "1줄 " + fm(ss0[0].L) + "m, 나머지 " + fm(last.L) + "m" : "줄마다 " + fm(ss0[0].L) + "m";
-      cap.innerHTML = "<b></b><span></span>";
-      cap.querySelector("b").textContent = r.name + " · 가로 " + Math.round(r.w / 10) + " × 세로 " + Math.round(r.h / 10) + "cm";
-      cap.querySelector("span").textContent = (o === "v" ? "세로 방향 " : "가로 방향 ") + ss0[0].n + "줄 · " + lenT + (nRe ? " · 재활용 " + nRe + "장" : "") + (last.rep ? " · 무늬 맞춤 포함" : "") + (isTight(r, o) ? " · 폭이 딱 맞아 여유 없음" : "");
       /* 맨 아래: 이 공간에서 새로 잘라야 하는 길이 (같은 길이끼리 묶어서) */
       const cutsR = ss0.map((q) => ev.S.get(q.id).unc).filter((u) => u > 0);
       const grp = {}; for (const u of cutsR) grp[u] = (grp[u] || 0) + 1;
@@ -446,7 +438,7 @@
             const x0 = m.left - bb.left, y0 = m.top - bb.top;
             k.t.textContent = txt; k.t.style.display = ""; k.t.style.visibility = "hidden";
             const tw = k.t.offsetWidth, th = k.t.offsetHeight;
-            const x = Math.min(Math.max(x0, tw / 2 + 4), bb.width - tw / 2 - 4), y = Math.min(Math.max(y0, th / 2 + 44), bb.height - th / 2 - 46);
+            const x = Math.min(Math.max(x0, tw / 2 + 4), bb.width - tw / 2 - 4), y = Math.min(Math.max(y0, th / 2 + 6), bb.height - th / 2 - 46);
             const rc = { l: x - tw / 2 - 2, r: x + tw / 2 + 2, t: y - th / 2 - 1, b: y + th / 2 + 1 };
             if (used.some((u) => u.l < rc.r && rc.l < u.r && u.t < rc.b && rc.t < u.b)) continue;
             k.t.style.left = px(x); k.t.style.top = px(y); k.t.style.visibility = ""; used.push(rc); ok = true;
@@ -462,15 +454,15 @@
       box.addEventListener("pointermove", (e) => { if (sx == null) return; rz3[r.id] = Math.max(4, Math.min(86, r0 - (e.clientX - sx) * 0.45)); setRot(); });
       const end = () => { sx = null; };
       box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end); box.addEventListener("pointerleave", end);
-      host.append(box);
+      r.el.append(box);
       requestAnimationFrame(place);
     });
   }
 
   /* 폰에서는 계산기 창이 열릴 때 폭이 생기므로, 폭이 바뀌면 다시 그림 */
   let lastW = 0;
-  const ro = window.ResizeObserver ? new ResizeObserver(() => { const w = $("j3d").clientWidth; if (w && Math.abs(w - lastW) > 2) { lastW = w; if (st.ev) draw3D(st.ev, false); } }) : null;
-  if (ro) ro.observe($("j3d"));
+  const ro = window.ResizeObserver ? new ResizeObserver(() => { const w = $("cRooms").clientWidth; if (w && Math.abs(w - lastW) > 2) { lastW = w; if (st.ev) draw3D(st.ev, false); } }) : null;
+  if (ro) ro.observe($("cRooms"));
 
   addRoom(false);
   window.__jp = { optimize, evaluate, roomSlots, soloBest, st, recompute };
