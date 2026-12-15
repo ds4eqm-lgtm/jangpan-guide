@@ -839,7 +839,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 <script src="orient.js?v=2026.11.30a"></script>
 <script src="camera.js?v=2026.11.30a"></script>
 <script src="samcut.js?v=2026.11.30a"></script>
-<script src="jangpan.js?v=202621J"></script>
+<script src="jangpan.js?v=202622J"></script>
 <script>
 (function(){
 "use strict";
@@ -870,7 +870,7 @@ const FLOORISH=new Set(["floor","flooring"]);
 /* 창문, 문, 바깥 풍경: 이 둘레에 떨어져 있는 바닥 조각은 베란다나 창밖으로 봄 */
 const OPENING=new Set(["windowpane","door","screen door","curtain","blind","railing","bannister","fence","sky","building","skyscraper","house","tree","mountain","hill","palm"]);
 const HEIC_URL="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";
-const VERSION="202621J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
+const VERSION="202622J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
 const bust=u=>u+(u.indexOf("?")<0?"?":"&")+"v="+VERSION;
 const PICK_KEY="floorPickAt";
 /* 바닥을 다 깐 뒤 사진 위 안내 */
@@ -1209,7 +1209,14 @@ function homography(){
 }
 
 let raf=0;
-function render(){if(!raf)raf=requestAnimationFrame(draw);}
+function render(){rotLbl();if(!raf)raf=requestAnimationFrame(draw);}
+/* 방향 버튼 글씨: 지금 장판 결이 화면에서 가로로 누웠는지(가로 방향), 앞으로 뻗었는지(세로 방향) */
+let rotLast="";
+function rotLbl(){
+  const r=((S.rot%180)+180)%180, t=Math.abs(r-90)<45?"가로 방향":"세로 방향";
+  if(t===rotLast)return;rotLast=t;
+  for(const id of ["sbRotate","tRotate"]){const b=$(id);if(!b)continue;const n=[...b.childNodes].reverse().find(x=>x.nodeType===3);if(n)n.nodeValue=t;else b.append(t);b.setAttribute("aria-label","장판 방향: "+t+" (누르면 바뀜)");}
+}
 function draw(){
   raf=0;if(!gl||!S.W||gl.isContextLost())return;
   let vw=S.W,vh=S.H,zw={u0:0,v0:0,w:1};
@@ -2239,7 +2246,7 @@ function histApplyParams(p){
   const n=(v,d)=>Number.isFinite(v)?v:d;
   computeLighting();
   S.autoPitch=p.autoPitch;S.autoRoll=n(p.autoRoll,0);S.autoRot=p.autoRot;S.rotStep=n(p.rotStep,0);
-  S.pitch=p.pitch;S.roll=n(p.roll,0);S.fov=n(p.fov,0);S.rot=p.rot;
+  S.pitch=p.pitch;S.roll=n(p.roll,0);S.fov=n(p.fov,0);S.rot=p.rot;if(S.rotStep>1){S.rotStep=0;S.rot=S.autoRot;} /* 예전 대각선 방향은 기본 방향으로 */
   /* 예전 기록(세부 조정 시절)은 타일 크기 값으로 카메라 높이를 대신함 */
   S.camH=Number.isFinite(p.camH)?p.camH:1400/n(p.scale,1);
   S.orientInfo=String(p.info||"");S.camInfo=String(p.camInfo||"");S.lensInfo=String(p.lens||"");
@@ -2323,8 +2330,8 @@ function setBrush(on){
 }
 $("tCompare").onclick=()=>setCompare(!S.compare);
 $("tBrush").onclick=()=>setBrush(!S.brush);
-/* 방향 버튼: 자동으로 맞춘 방향에서 90도, 대각선 순서로 돌려봄 */
-$("tRotate").onclick=()=>{const steps=[0,90,45,135];S.rotStep=(S.rotStep+1)%steps.length;S.rot=Math.round(((S.autoRot+steps[S.rotStep])%180)*10)/10;render();histSave(false);};
+/* 방향 버튼: 가로 방향, 세로 방향 두 가지만 번갈아 (자동으로 맞춘 방향과 그 90도) */
+$("tRotate").onclick=()=>{const steps=[0,90];S.rotStep=((S.rotStep|0)+1)%steps.length;S.rot=Math.round(((S.autoRot+steps[S.rotStep])%180)*10)/10;render();histSave(false);chip("장판을 "+rotLast+"으로 깔았어요","");};
 $("bAdd").onclick=()=>{S.brushAdd=true;$("bAdd").setAttribute("aria-pressed","true");$("bErase").setAttribute("aria-pressed","false");};
 $("bErase").onclick=()=>{S.brushAdd=false;$("bAdd").setAttribute("aria-pressed","false");$("bErase").setAttribute("aria-pressed","true");};
 $("bSize").oninput=e=>{S.brushSize=+e.target.value;$("bSizeOut").textContent=S.brushSize;};
