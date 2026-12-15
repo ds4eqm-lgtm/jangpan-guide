@@ -622,7 +622,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 .jp-sec{position:relative}
 /* 공간별 입체 보기 (CSS 3D) */
 .jp-3d{display:grid;gap:12px}
-.r3{position:relative;height:270px;border-radius:16px;overflow:hidden;perspective:1000px;perspective-origin:50% 30%;background:linear-gradient(180deg,#fbfaf6 0%,#efede6 100%);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.r3{position:relative;height:300px;border-radius:16px;overflow:hidden;perspective:1000px;perspective-origin:50% 30%;background:linear-gradient(180deg,#fbfaf6 0%,#efede6 100%);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 :root[data-theme="dark"] .r3{background:linear-gradient(180deg,#2a2a2a,#1c1c1c)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .r3{background:linear-gradient(180deg,#2a2a2a,#1c1c1c)}}
 .r3:active{cursor:grabbing}
@@ -646,6 +646,17 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 .r3-door i{position:absolute;right:10%;top:52%;width:9%;min-width:3px;aspect-ratio:1;border-radius:50%;background:#8a7a62}
 .r3-win{position:absolute;background:linear-gradient(135deg,#d9ecf7,#bcd9ea);border:2px solid #fff;box-shadow:0 0 0 1px #c8c1b4}
 @media (prefers-reduced-motion:reduce){.r3-un{animation:none}}
+.r3-mk{position:absolute;width:1px;height:1px;margin:-.5px 0 0 -.5px;pointer-events:none}
+.r3-dim{position:absolute;border-top:1.6px solid;box-sizing:content-box}
+.r3-dim::before,.r3-dim::after{content:"";position:absolute;top:-4px;width:0;height:8px;border-left:1.6px solid;border-color:inherit}
+.r3-dim::before{left:0}.r3-dim::after{right:0}
+.r3-dim.v{border-top:0;border-left:1.6px solid}
+.r3-dim.v::before,.r3-dim.v::after{top:auto;left:-4px;width:8px;height:0;border-left:0;border-top:1.6px solid;border-color:inherit}
+.r3-dim.v::before{top:0}.r3-dim.v::after{bottom:0}
+.r3-lay{position:absolute;inset:0;pointer-events:none;z-index:3}
+.r3-tag{position:absolute;transform:translate(-50%,-50%);padding:2px 7px;border-radius:99px;background:rgba(255,255,255,.94);box-shadow:0 1px 3px rgba(0,0,0,.18);font-size:11px;line-height:1.35;white-space:nowrap;color:#5b6472;font-weight:600}
+.r3-tag.w{color:#9a5f27}
+.r3-tag.re{background:#1f8a5b;color:#fff}
 /* 재단 요청 */
 .jp-cuts{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:cut}
 .jp-cuts li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
@@ -785,27 +796,12 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
             <div class="sv"><span>재활용 절약</span><b><em id="jSave">0.0</em> m</b><small id="jBase">따로 사면 0.0m</small></div>
           </div>
         </div>
-        <section class="jp-sec" aria-labelledby="jRollH">
-          <div class="jp-sec-h"><h3 id="jRollH">롤에서 이렇게 잘라요</h3><span class="jp-leg"><i class="w"></i>버리는 곳</span></div>
-          <div class="jp-roll" id="jRoll"></div>
-        </section>
-        <section class="jp-sec" aria-labelledby="jBoardH">
-          <div class="jp-sec-h"><h3 id="jBoardH">깔리는 모습</h3>
-            <div class="jp-btns"><button type="button" id="jPlay"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>자동 이어붙이기</button><button type="button" id="jClear">재활용 전으로</button></div></div>
-          <p class="jp-help" id="jHelp">회색 선은 방 가로 세로 길이, 갈색 눈금은 장판 폭(최대 <span id="jHelpW">150cm</span>)이 놓이는 방향이에요. 남는 조각을 손가락으로 끌어서 점선 칸에 놓아 보고, 깔린 조각을 톡 누르면 다시 빠져요</p>
-          <div class="jp-board" id="jBoard"></div>
-          <div class="jp-toast" id="jToast" role="status" hidden></div>
-        </section>
         <section class="jp-sec" aria-labelledby="j3dH">
-          <div class="jp-sec-h"><h3 id="j3dH">공간별 입체로 보기</h3><span class="jp-leg">손가락으로 옆으로 밀면 돌아가요</span></div>
+          <div class="jp-sec-h"><h3 id="j3dH">깔리는 모습</h3><span class="jp-leg">옆으로 밀면 돌아가요</span></div>
+          <p class="jp-help">남는 장판은 자동으로 옆 공간에 이어 붙여 계산해요. 회색은 방 가로 세로, 갈색은 장판 폭, 초록은 다른 공간에서 남은 장판을 이어 쓴 줄이에요. 문과 창 위치는 예시예요</p>
           <div class="jp-3d" id="j3d"></div>
-          <p class="jp-help">문 위치와 벽 높이는 모습을 보여주기 위한 예시예요</p>
         </section>
-        <section class="jp-sec" aria-labelledby="jCutH">
-          <div class="jp-sec-h"><h3 id="jCutH">재단 요청</h3><button type="button" class="jp-copy" id="jCopy">복사</button></div>
-          <ol class="jp-cuts" id="jCutList"></ol>
-          <p class="cnote">주문하실 때 위 재단 요청을 복사해서 요청사항에 붙여 주시면 그대로 잘라 보내드려요. 장판은 10cm 단위로 잘라서 판매해요</p>
-        </section>
+
       </div>
 
       <div class="panel" id="ctPanel">
@@ -845,7 +841,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 <script src="orient.js?v=2026.11.30a"></script>
 <script src="camera.js?v=2026.11.30a"></script>
 <script src="samcut.js?v=2026.11.30a"></script>
-<script src="jangpan.js?v=202612J"></script>
+<script src="jangpan.js?v=202613J"></script>
 <script>
 (function(){
 "use strict";
@@ -876,7 +872,7 @@ const FLOORISH=new Set(["floor","flooring"]);
 /* 창문, 문, 바깥 풍경: 이 둘레에 떨어져 있는 바닥 조각은 베란다나 창밖으로 봄 */
 const OPENING=new Set(["windowpane","door","screen door","curtain","blind","railing","bannister","fence","sky","building","skyscraper","house","tree","mountain","hill","palm"]);
 const HEIC_URL="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";
-const VERSION="202612J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
+const VERSION="202613J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
 const bust=u=>u+(u.indexOf("?")<0?"?":"&")+"v="+VERSION;
 const PICK_KEY="floorPickAt";
 /* 바닥을 다 깐 뒤 사진 위 안내 */

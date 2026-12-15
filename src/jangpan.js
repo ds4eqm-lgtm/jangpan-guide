@@ -11,7 +11,7 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const panel = $("calcPanel");
-  if (!panel || !$("jBoard")) return;
+  if (!panel || !$("j3d")) return;
 
   const SH = window.SHEET || { rollW: 1500, unit: 100 };
   let RW = SH.rollW; /* 지금 고른 장판 폭. 폭을 바꾸면 전부 다시 계산 */
@@ -260,7 +260,6 @@
     RW = v;
     for (const q of $("jWidth").children) q.setAttribute("aria-pressed", String(+q.dataset.v === v));
     nameHero();
-    $("jHelpW").textContent = Math.round(v / 10) + "cm";
     schedule(0);
   }
   /* 고를 수 있는 폭은 장판 종류마다 다름 (products.js 의 widths, 없으면 SHEET.widths). 대리석은 1800폭만 */
@@ -273,7 +272,6 @@
       b.setAttribute("aria-pressed", String(v === RW)); $("jWidth").append(b);
     }
     $("jWidthNote").textContent = ws.length > 1 ? "고른 폭으로 다시 계산해요" : (PROD.short || PROD.name || "이 장판") + "은 " + ws[0] + "폭만 있어요";
-    $("jHelpW").textContent = Math.round(RW / 10) + "cm";
     nameHero();
   }
   buildWidths();
@@ -345,313 +343,118 @@
       const repNote = last.rep ? " · 무늬 맞춤 +" + fcm(last.rep) + "(2번째 줄부터)" : "";
       r.el.querySelector(".jp-rinfo").innerHTML = "<b>" + dirT + "</b> · " + lenT + (last.w < RW ? " · 마지막 줄 폭 " + fcm(last.w) : "") + repNote + tightNote;
     }
-    drawRoll(ev, intro);
-    drawBoard(ev, intro);
     draw3D(ev, intro);
-    drawCuts(ev);
     st.intro = false;
   }
 
-  /* 롤 재단 그림: 롤을 옆으로 눕혀서 자르는 순서대로 (위아래 = 장판 폭 1500) */
-  function drawRoll(ev, intro) {
-    const host = $("jRoll"); host.textContent = "";
-    if (!ev.cuts.length) { const p = document.createElement("p"); p.className = "jp-empty"; p.textContent = "공간 크기를 넣으면 롤에서 자르는 모습이 나와요"; host.append(p); return; }
-    const cw = Math.max(240, host.clientWidth || 320), gap = 6, H = 64, top = 4;
-    const sx = (cw - gap * (ev.cuts.length - 1)) / ev.total, ky = H / RW;
-    const svg = el("svg", { viewBox: "0 0 " + cw + " " + (H + top + 22), role: "img", "aria-label": "롤 재단 그림" }, host);
-    const defs = el("defs", null, svg);
-    const hat = el("pattern", { id: "jpHat", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
-    el("rect", { width: 6, height: 6, fill: "#ececec" }, hat); el("rect", { width: 2, height: 6, fill: "#c9c9c9" }, hat);
-    let x = 0;
-    ev.cuts.forEach((c, k) => {
-      const w = c.unc * sx, g = el("g", { class: intro && !RM ? "jp-grow" : "", style: "animation-delay:" + k * 0.12 + "s" }, svg);
-      el("rect", { x, y: top, width: w, height: H, fill: "url(#jpHat)", rx: 3 }, g);
-      el("rect", { x, y: top, width: w, height: c.w * ky, fill: c.room.color, rx: 3 }, g);
-      /* 이 줄 남는 폭을 다른 공간이 가져다 쓴 곳 */
-      for (const s of ev.S.values()) for (const sg of s.segs) if (sg.root === c.id) {
-        el("rect", { x: x + sg.oy * sx, y: top + sg.ox * ky, width: sg.u * sx, height: sg.w * ky, fill: s.room.color, opacity: 0.5, stroke: "#fff", "stroke-width": 1 }, g);
-        if (sg.u * sx > 34 && sg.w * ky > 11) { const t = el("text", { x: x + sg.oy * sx + 4, y: top + sg.ox * ky + Math.min(sg.w * ky, 24) / 2 + 4, "font-size": 10, fill: "#fff", "font-weight": 700 }, g); t.textContent = "→" + s.room.name.replace("공간 ", "공간"); }
-      }
-      if (w > 18) { const t = el("text", { x: x + 5, y: top + 14, "font-size": 11, fill: "#fff", "font-weight": 700 }, g); t.textContent = "#" + c.no; }
-      const lt = el("text", { x: x + w / 2, y: top + H + 15, "font-size": 11, fill: "currentColor", "text-anchor": "middle", opacity: 0.75 }, g);
-      lt.textContent = w > 30 ? fm(c.unc) + "m" : "";
-      x += w + gap;
-    });
-    svg.style.color = "var(--ink)";
-  }
-
-  /* 깔리는 모습 + 남는 조각 */
-  let geo = null;
-  function drawBoard(ev, intro) {
-    const host = $("jBoard");
-    host.textContent = "";
-    geo = { slots: [], pieces: [], labels: [] };
-    if (!st.rooms.length) { const p = document.createElement("p"); p.className = "jp-empty"; p.textContent = "공간 크기를 넣으면 장판이 깔리는 모습이 나와요"; host.append(p); $("jHelp").hidden = true; return; }
-    $("jHelp").hidden = false;
-    const cw = Math.max(240, (host.clientWidth || 340) - 16);
-    const maxW = Math.max(...st.rooms.map((r) => r.w + opt.turn)), maxH = Math.max(...st.rooms.map((r) => r.h + opt.turn));
-    /* 공간 둘레 여백: 왼쪽 세로 치수, 위 이름과 가로 치수, 오른쪽 아래 장판 폭 눈금 */
-    const ML = 24, MR = 38, MT = 44, MB = 34;
-    const s = Math.min((cw - ML - MR) / maxW, 230 / maxH, 0.12);
-    const svg = el("svg", { role: "img", "aria-label": "장판이 깔리는 모습" }, host);
-    geo.svg = svg; geo.s = s;
-    const defs = el("defs", null, svg);
-    const pat = el("pattern", { id: "jpTex", patternUnits: "userSpaceOnUse", width: TEXW * s, height: TEXH * s }, defs);
-    el("image", { href: TEX, width: TEXW * s, height: TEXH * s, preserveAspectRatio: "none" }, pat);
-    const layer = el("g", null, svg);
-    const DIM = "#5b6472", WOOD = "#b8783f";
-    /* 글씨 뒤 바탕 (선 위에 글씨가 읽히게) */
-    const tagText = (g, x0, y0, txt, opt2) => {
-      const o2 = opt2 || {};
-      const w2 = [...txt].reduce((a2, c) => a2 + (c.charCodeAt(0) > 255 ? 10.4 : 6.1), 0) + 8;
-      const tg2 = el("g", { transform: "translate(" + x0 + "," + y0 + ")" + (o2.rot ? " rotate(" + o2.rot + ")" : "") }, g);
-      el("rect", { x: -w2 / 2, y: -8, width: w2, height: 15, rx: 4, style: "fill:var(--accent-soft)" }, tg2);
-      const t = el("text", { x: 0, y: 3.8, "font-size": 10.5, "font-weight": o2.bold ? 700 : 500, fill: o2.color || DIM, "text-anchor": "middle" }, tg2);
-      t.textContent = txt;
-      return w2;
-    };
-    const textW = (txt) => [...txt].reduce((a2, c) => a2 + (c.charCodeAt(0) > 255 ? 10.4 : 6.1), 0) + 8;
-    /* 칸이 짧으면 앞 글자 빼고 숫자만 */
-    const fit = (full, short, span) => (textW(full) + 12 <= span ? full : short);
-    const dimLine = (g, x1, y1, x2, y2, col, tk) => {
-      el("line", { x1, y1, x2, y2, stroke: col, "stroke-width": 1.2 }, g);
-      const vx = x1 === x2;
-      for (const [px, py] of [[x1, y1], [x2, y2]]) el("line", vx ? { x1: px - tk, y1: py, x2: px + tk, y2: py } : { x1: px, y1: py - tk, x2: px, y2: py + tk }, g).setAttribute("stroke", col);
-    };
-    /* 공간 배치: 줄 바꿈 흐름 */
-    let x = 0, y = 0, rowH = 0, delay = 0;
-    const GAP = 10;
-    for (const r of st.rooms) {
-      const W = (r.w + opt.turn) * s, H = (r.h + opt.turn) * s;
-      const ss0 = st.slots.filter((q) => q.room.id === r.id), o = ss0.length ? ss0[0].o : "v";
-      /* 공간 이름이 옆 공간 이름과 겹치지 않게, 이름 길이만큼 자리를 잡음 */
-      const lbTxt = r.name + " · " + (o === "v" ? "세로 방향으로 깔기" : "가로 방향으로 깔기");
-      const lbW = [...lbTxt].reduce((a2, c) => a2 + (c.charCodeAt(0) > 255 ? 12 : 6.8), 0) + 4;
-      const foot = Math.max(ML + W + MR, lbW + 6);
-      if (x > 0 && x + foot > cw) { x = 0; y += rowH + GAP; rowH = 0; }
-      const gx = x + ML, gy = y + MT;
-      const g = el("g", { transform: "translate(" + gx + "," + gy + ")" }, layer);
-      const lb = el("text", { x: -ML + 2, y: -31, "font-size": 12, "font-weight": 700, fill: r.color }, g);
-      lb.textContent = lbTxt;
-      /* 가로 치수 (위) */
-      dimLine(g, 0, -12, W, -12, DIM, 4);
-      tagText(g, W / 2, -12, fit("가로 " + Math.round(r.w / 10) + "cm", Math.round(r.w / 10) + "cm", W));
-      /* 세로 치수 (왼쪽) */
-      dimLine(g, -12, 0, -12, H, DIM, 4);
-      tagText(g, -12, H / 2, fit("세로 " + Math.round(r.h / 10) + "cm", Math.round(r.h / 10) + "cm", H), { rot: -90 });
-      el("rect", { width: W, height: H, fill: "#fff", stroke: "none" }, g);
-      const cid = "jpc" + r.id;
-      el("rect", { width: W, height: H }, el("clipPath", { id: cid }, defs));
-      const body = el("g", { "clip-path": "url(#" + cid + ")" }, g);
-      for (const sl of ss0) delay = drawSlot(body, sl, ev.S.get(sl.id), s, H, intro, delay, ev);
-      el("rect", { width: W, height: H, fill: "none", stroke: r.color, "stroke-width": 2, rx: 1 }, g);
-      /* 장판 폭 눈금: 줄마다 폭 (세로 방향이면 아래, 가로 방향이면 오른쪽) */
-      for (const sl of ss0) {
-        const a0 = sl.i * RW * s, a1 = a0 + sl.w * s, mid2 = (a0 + a1) / 2, len2 = a1 - a0;
-        const txt = fit("장판 폭 " + fcm(sl.w), fit("폭 " + fcm(sl.w), String(Math.round(sl.w / 10)), len2), len2);
-        if (o === "v") { dimLine(g, a0 + 0.5, H + 10, a1 - 0.5, H + 10, WOOD, 4); tagText(g, mid2, H + 23, txt, { color: WOOD, bold: true }); }
-        else { const b0 = H - a1, b1 = H - a0; dimLine(g, W + 10, b0 + 0.5, W + 10, b1 - 0.5, WOOD, 4); if (len2 >= 40) tagText(g, W + 23, (b0 + b1) / 2, txt, { color: WOOD, bold: true, rot: -90 }); else tagText(g, W + 23, (b0 + b1) / 2, txt, { color: WOOD, bold: true }); }
-      }
-      for (const lb2 of geo.labels) if (lb2.rid === r.id && lb2.ax == null) { lb2.ax = gx + Math.min(Math.max(lb2.cx, 0), W); lb2.ay = gy + Math.min(Math.max(lb2.cy, 10), H - 10); }
-      x += foot + GAP; rowH = Math.max(rowH, MT + H + MB);
-    }
-    /* 재활용 이름표: 줄이 좁아도 글씨 전체가 보이게 흰 테두리 알약 모양으로 위에 얹음 */
-    const tw = (t) => [...t].reduce((a, c) => a + (c.charCodeAt(0) > 255 ? 10.8 : 6.4), 0);
-    for (const lb2 of geo.labels) {
-      const w2 = tw(lb2.text) + 12, h2 = 18;
-      const cx2 = Math.min(Math.max(lb2.ax, w2 / 2 + 1), cw - w2 / 2 - 1);
-      const lg = el("g", { class: intro && !RM ? "jp-pop" : "", style: "pointer-events:none;animation-delay:" + lb2.delay + "s" }, layer);
-      el("rect", { x: cx2 - w2 / 2, y: lb2.ay - h2 / 2, width: w2, height: h2, rx: 9, fill: "#1f8a5b", stroke: "#fff", "stroke-width": 1.5 }, lg);
-      const t2 = el("text", { x: cx2, y: lb2.ay + 4, "font-size": 11, "font-weight": 700, fill: "#fff", "text-anchor": "middle" }, lg);
-      t2.textContent = lb2.text;
-    }
-    y += rowH + 12;
-    /* 남는 조각 */
-    const nUse = ev.avail.filter((p) => !p.scrap).length;
-    const area = ev.avail.reduce((a, p) => a + p.w * p.len, 0) / 1e6;
-    const tt = el("text", { x: 0, y: y, "font-size": 12.5, "font-weight": 700, fill: "currentColor" }, layer);
-    tt.textContent = ev.avail.length ? "실제로 남는 조각 " + ev.avail.length + "개 · 합계 " + area.toFixed(2) + "m²" : "남는 조각 없음";
-    const sub = el("text", { x: cw, y: y, "font-size": 11, fill: "currentColor", "text-anchor": "end", opacity: 0.6 }, layer);
-    sub.textContent = "";
-    if (ev.avail.length) {
-      y += 17;
-      const t3 = el("text", { x: 0, y: y, "font-size": 11, fill: "currentColor", opacity: 0.65 }, layer);
-      t3.textContent = nUse ? "점선 테두리 조각은 끌어서 다른 줄에 쓸 수 있어요 · 회색은 한 번 잘라 쓰고 남은 조각" : "한 번 잘라 쓰고 남은 조각이에요 (다시 재활용은 안 해요)";
-    }
-    y += 10;
-    x = 0; rowH = 0;
-    const tray = el("g", null, layer);
-    const list = ev.avail.slice().sort((a, b) => b.w * b.len - a.w * a.len);
-    list.forEach((p, k) => {
-      const w = Math.max(p.w * s, 6), h = p.len * s;
-      if (x > 0 && x + w > cw) { x = 0; y += rowH + 22; rowH = 0; }
-      const g = el("g", { class: p.scrap ? "pc-scrap" : "pc", "data-pid": p.id, transform: "translate(" + x + "," + y + ")", opacity: p.scrap ? 0.6 : 1 }, tray);
-      el("rect", { x: -8, y: -6, width: w + 16, height: h + 12, fill: "transparent" }, g);
-      const inner = el("g", { class: intro && !RM ? "jp-pop" : "", style: "animation-delay:" + (delay + k * 0.06) + "s" }, g);
-      const tg = el("g", { transform: "translate(" + -p.ox * s + "," + -p.oy * s + ")" }, inner);
-      el("rect", { x: p.ox * s, y: p.oy * s, width: p.w * s, height: h, fill: "url(#jpTex)" }, tg);
-      if (p.scrap) el("rect", { width: w, height: h, fill: "rgba(120,120,120,.45)", stroke: "rgba(0,0,0,.45)", "stroke-width": 1 }, inner);
-      else el("rect", { width: w, height: h, fill: "none", stroke: st.sel === p.id ? "#1f8a5b" : "rgba(0,0,0,.45)", "stroke-width": st.sel === p.id ? 3 : 1, "stroke-dasharray": st.sel === p.id ? "" : "4 3" }, inner);
-      const t = el("text", { x: Math.max(w / 2, 32), y: h + 13, "font-size": 10.5, fill: "currentColor", "text-anchor": "middle" }, inner);
-      t.textContent = fcm(p.w) + "×" + fm(p.len) + "m";
-      geo.pieces.push({ p, g, x, y, w, h });
-      x += Math.max(w, 64) + 14; rowH = Math.max(rowH, h);
-    });
-    y += rowH + 22;
-    svg.setAttribute("viewBox", "-2 -2 " + (cw + 4) + " " + (y + 4));
-    svg.style.color = "var(--ink)";
-  }
-  /* 줄 하나: 줄 안쪽 좌표(가로 = 폭, 세로 = 길이)로 그린 뒤 방향에 맞게 돌림 */
-  function drawSlot(body, sl, ss, s, roomH, intro, delay, ev) {
-    const off = -((sl.L - sl.along) / 2) * s;
-    const tf = sl.o === "v" ? "translate(" + sl.i * RW * s + "," + off + ")" : "translate(" + off + "," + (roomH - sl.i * RW * s) + ") rotate(-90)";
-    const g = el("g", { transform: tf, "data-sid": sl.id }, body);
-    const W = sl.w * s;
-    let yy = 0;
-    /* 다른 공간에서 가져온 조각 */
-    ss.segs.forEach((sg, k) => {
-      const h = sg.u * s;
-      const sgG = el("g", { class: "seg-re", "data-sid": sl.id, "data-pid": sg.pid, transform: "translate(0," + yy + ")" }, g);
-      const a = el("g", { class: intro && !RM ? "jp-un" : "", style: "animation-delay:" + (delay + 0.45 + k * 0.15) + "s" }, sgG);
-      const tg = el("g", { transform: "translate(" + -sg.ox * s + "," + -sg.oy * s + ")" }, a);
-      el("rect", { x: sg.ox * s, y: sg.oy * s, width: W, height: h, fill: "url(#jpTex)" }, tg);
-      el("rect", { x: 1, y: 1, width: Math.max(0, W - 2), height: Math.max(0, h - 2), fill: "rgba(31,138,91,.08)", stroke: "#1f8a5b", "stroke-width": 2 }, a);
-      /* 글씨는 좁은 줄에서 잘리지 않게 공간 그림 위 따로 그림 (labels) */
-      const from = ev.S.get(sg.root);
-      const mid = yy + h / 2;
-      let cx, cy;
-      if (sl.o === "v") { cx = sl.i * RW * s + W / 2; cy = off + mid; }
-      else { cx = off + mid; cy = roomH - sl.i * RW * s - W / 2; }
-      geo.labels.push({ rid: sl.room.id, cx, cy, text: "재활용" + (from && from.no ? " #" + from.no : ""), delay: delay + 0.9 + k * 0.15 });
-      yy += h;
-    });
-    /* 새로 자르는 부분 */
-    if (ss.unc > 0) {
-      const h = ss.unc * s;
-      const fg = el("g", { transform: "translate(0," + yy + ")" }, g);
-      const a = el("g", { class: intro && !RM ? "jp-un" : "", style: "animation-delay:" + delay + "s" }, fg);
-      el("rect", { width: W, height: h, fill: "url(#jpTex)" }, a);
-      if (sl.w < RW) el("rect", { x: 1.5, y: 1.5, width: Math.max(0, W - 3), height: Math.max(0, h - 3), fill: "none", stroke: "#fff", "stroke-width": 1.6, "stroke-dasharray": "5 4", class: "jp-pulse" }, a);
-      if (W > 6 && h > 20) {
-        const r = Math.min(10, Math.max(6, W / 2)), cx = W / 2, cy = Math.min(h / 2, 40);
-        const bg = el("g", { transform: sl.o === "h" ? "rotate(90 " + cx + " " + cy + ")" : "" }, a);
-        el("circle", { cx, cy, r, fill: sl.room.color, stroke: "#fff", "stroke-width": 1.5 }, bg);
-        const t = el("text", { x: cx, y: cy + r * 0.38, "font-size": r * 1.1, "font-weight": 700, fill: "#fff", "text-anchor": "middle" }, bg);
-        t.textContent = ss.no || "";
-      }
-      geo.slots.push({ sl, ss, g: fg, w: W, h });
-    }
-    /* 줄 사이 이음매 선 */
-    if (sl.i > 0) el("line", { x1: 0, y1: 0, x2: 0, y2: sl.L * s, stroke: "rgba(0,0,0,.55)", "stroke-width": 1.2 }, g);
-    if (!geo.slots.some((q) => q.sl === sl)) geo.slots.push({ sl, ss, g: null, w: W, h: 0 });
-    return delay + 0.12;
-  }
-
-  /* 재단 요청 목록 */
-  function cutText(ev) {
-    const lines = ["[장판 재단 요청] " + RW + "폭 장판" + (PROD.name ? " (" + PROD.name + ")" : "")];
-    ev.cuts.forEach((c) => lines.push("#" + c.no + " " + RW + "폭 × " + fm(c.unc) + "m  " + c.room.name + " " + (c.i + 1) + "번째 줄" + (c.rep && c.unc === c.L ? " (무늬 맞춤 " + fcm(c.rep) + " 포함)" : "")));
-    lines.push("총 " + fm(ev.total) + "m");
-    return lines.join("\n");
-  }
-  function drawCuts(ev) {
-    const ol = $("jCutList"); ol.textContent = "";
-    if (!ev.cuts.length) { const li = document.createElement("li"); li.className = "jp-empty"; li.style.display = "block"; li.textContent = "아직 계산할 공간이 없어요"; ol.append(li); return; }
-    for (const c of ev.cuts) {
-      const li = document.createElement("li");
-      li.style.setProperty("--rc", c.room.color);
-      const uses = [];
-      for (const s of ev.S.values()) for (const sg of s.segs) if (sg.root === c.id) uses.push(s.room.name + " " + (s.i + 1) + "번째 줄(" + fcm(sg.w) + "×" + fm(sg.u) + "m)");
-      const lo = RW - c.w;
-      li.innerHTML = '<span class="no"></span><span class="d"><b></b><span class="x"></span></span><span class="len"></span>';
-      li.querySelector(".no").textContent = c.no;
-      li.querySelector(".d b").textContent = c.room.name + " " + (c.i + 1) + "번째 줄" + (c.w < RW ? " · 폭 " + fcm(c.w) + "만 사용" : "") + (c.rep && c.unc === c.L ? " · 무늬 맞춤 " + fcm(c.rep) + " 포함" : "");
-      const x = li.querySelector(".x");
-      const left = ev.avail.filter((p) => p.root === c.id).map((p) => fcm(p.w) + "×" + fm(p.len) + "m");
-      if (uses.length) { x.className = "re"; x.textContent = "남는 폭 " + fcm(lo) + " → " + uses.join(", ") + (left.length ? " · 실제로 남는 조각 " + left.join(", ") : ""); }
-      else x.textContent = left.length ? "남는 조각 " + left.join(", ") + " (안 씀)" : lo > 0 ? "남는 폭 " + fcm(lo) + " (자투리)" : RW + "폭 그대로";
-      li.querySelector(".len").textContent = fm(c.unc) + "m";
-      ol.append(li);
-    }
-    const li = document.createElement("li"); li.className = "sum";
-    li.innerHTML = '<span class="no">합</span><span class="d"><b>한 번에 주문하면</b>' + RW + "폭 장판 " + ev.cuts.length + "장으로 잘라서</span><span class=\"len\">" + fm(ev.total) + "m</span>";
-    ol.append(li);
-  }
   /* ---------- 공간별 입체로 보기 (CSS 3D) ----------
-     바닥 = 깔리는 모습과 같은 줄, 같은 무늬 위치. 뒤 벽과 왼쪽 벽을 세우고 문(예시)을 붙임. 옆으로 밀면 돌아감 */
+     계산 결과를 이것 하나로 보여줌: 바닥 줄과 무늬 위치, 이음매, 재활용 조각, 방 가로 세로 치수, 줄마다 장판 폭
+     치수선은 바닥 높이(3D)에 그리고, 글씨는 늘 똑바로 읽히게 화면 위에 따로 얹음(돌릴 때마다 자리 다시 계산)
+     뒤 벽과 왼쪽 벽, 문과 창은 방처럼 보이게 넣은 예시. 옆으로 밀면 돌아감 */
   const WALL = 2300, DOOR_W = 900, DOOR_H = 2100;
   const rz3 = {};
+  const DIMC = "#5b6472", WOODC = "#b8783f";
   function draw3D(ev, intro) {
     const host = $("j3d"); if (!host) return;
     host.textContent = "";
     if (!st.rooms.length) { const p = document.createElement("p"); p.className = "jp-empty"; p.textContent = "공간 크기를 넣으면 방 모양으로 깔린 모습이 나와요"; host.append(p); return; }
     const cw = Math.max(240, host.clientWidth || 340);
     const px = (v) => v.toFixed(2) + "px";
-    st.rooms.forEach((r, ri) => {
+    const mk = (cls, css, parent) => { const e = document.createElement("div"); if (cls) e.className = cls; if (css) Object.assign(e.style, css); if (parent) parent.append(e); return e; };
+    let d = 0;
+    st.rooms.forEach((r) => {
       const Wm = r.w + opt.turn, Hm = r.h + opt.turn;
       const ss0 = st.slots.filter((q) => q.room.id === r.id);
       if (!ss0.length) return;
-      const o = ss0[0].o;
-      /* 방 크기에 맞춰 화면에 들어오는 배율 */
-      const s = Math.min((cw * 0.5) / Math.max(Wm, Hm), 150 / Math.max(Wm, Hm), 140 / WALL);
+      const o = ss0[0].o, last = ss0[ss0.length - 1];
+      const s = Math.min((cw * 0.56) / Math.max(Wm, Hm), 175 / Math.max(Wm, Hm), 140 / WALL);
       const W = Wm * s, H = Hm * s, WH = WALL * s;
-      const box = document.createElement("div"); box.className = "r3"; box.style.setProperty("--rc", r.color);
-      const cap = document.createElement("div"); cap.className = "r3-cap";
-      const nCut = ss0.filter((q) => ev.S.get(q.id).unc > 0).length, nRe = ss0.reduce((a, q) => a + ev.S.get(q.id).segs.length, 0);
+      const box = mk("r3"); box.style.setProperty("--rc", r.color);
+      /* 위 글씨: 공간 이름, 크기, 방향, 줄 수와 길이 */
+      const cap = mk("r3-cap", null, box);
+      const nRe = ss0.reduce((a, q) => a + ev.S.get(q.id).segs.length, 0);
+      const lenT = ss0.length > 1 && last.L !== ss0[0].L ? "1줄 " + fm(ss0[0].L) + "m, 나머지 " + fm(last.L) + "m" : "줄마다 " + fm(ss0[0].L) + "m";
       cap.innerHTML = "<b></b><span></span>";
-      cap.querySelector("b").textContent = r.name + " · " + Math.round(r.w / 10) + "×" + Math.round(r.h / 10) + "cm";
-      cap.querySelector("span").textContent = (o === "v" ? "세로 방향 " : "가로 방향 ") + ss0[0].n + "줄" + (nRe ? " · 재활용 조각 " + nRe + "장" : "") + " · 새로 자르는 " + nCut + "장";
-      box.append(cap);
-      const sc = document.createElement("div"); sc.className = "r3-scene";
-      sc.style.width = px(W); sc.style.height = px(H); sc.style.marginLeft = px(-W / 2); sc.style.marginTop = px(-H / 2 + WH * 0.18);
+      cap.querySelector("b").textContent = r.name + " · 가로 " + Math.round(r.w / 10) + " × 세로 " + Math.round(r.h / 10) + "cm";
+      cap.querySelector("span").textContent = (o === "v" ? "세로 방향 " : "가로 방향 ") + ss0[0].n + "줄 · " + lenT + (nRe ? " · 재활용 " + nRe + "장" : "") + (last.rep ? " · 무늬 맞춤 포함" : "") + (isTight(r, o) ? " · 폭이 딱 맞아 여유 없음" : "");
+      const sc = mk("r3-scene", { width: px(W), height: px(H), marginLeft: px(-W / 2), marginTop: px(-H / 2 + WH * 0.16) }, box);
       if (rz3[r.id] == null) rz3[r.id] = 35;
-      const setRot = () => { sc.style.transform = "rotateX(60deg) rotateZ(" + rz3[r.id] + "deg)"; };
-      setRot();
       /* 바닥 */
-      const fl = document.createElement("div"); fl.className = "r3-floor"; fl.style.width = px(W); fl.style.height = px(H);
-      let d = ri * 0.1;
+      const fl = mk("r3-floor", { width: px(W), height: px(H) }, sc);
+      const marks = [];
+      /* 글씨 자리: 첫 자리가 막히면 다음 자리(alts)에 */
+      const mark = (x, y, text, kind, pri, short, alts) => {
+        const ms = [[x, y]].concat(alts || []).map(([ax, ay]) => mk("r3-mk", { left: px(ax), top: px(ay) }, sc));
+        marks.push({ ms, text, kind, pri, short });
+      };
       for (const sl of ss0) {
         const S1 = ev.S.get(sl.id);
         const off = -((sl.L - sl.along) / 2) * s, sw = sl.w * s;
-        const st1 = document.createElement("div"); st1.className = "r3-strip";
-        st1.style.width = px(sw); st1.style.height = px(sl.L * s);
+        const st1 = mk("r3-strip", { width: px(sw), height: px(sl.L * s) }, fl);
         st1.style.transform = sl.o === "v" ? "translate(" + px(sl.i * RW * s) + "," + px(off) + ")" : "translate(" + px(off) + "," + px(H - sl.i * RW * s) + ") rotate(-90deg)";
         let yy = 0;
-        const segs = S1.segs.map((g2) => ({ u: g2.u, ox: g2.ox, oy: g2.oy, re: true })).concat(S1.unc > 0 ? [{ u: S1.unc, ox: 0, oy: 0, re: false }] : []);
+        const segs = S1.segs.map((g2) => ({ u: g2.u, ox: g2.ox, oy: g2.oy, re: true, root: g2.root })).concat(S1.unc > 0 ? [{ u: S1.unc, ox: 0, oy: 0, re: false }] : []);
         for (const g2 of segs) {
-          const e = document.createElement("div"); e.className = "r3-seg" + (g2.re ? " re" : "") + (intro && !RM ? " r3-un" : "");
-          e.style.top = px(yy); e.style.width = px(sw); e.style.height = px(g2.u * s);
-          e.style.backgroundImage = "url(" + TEX + ")";
-          e.style.backgroundSize = px(TEXW * s) + " " + px(TEXH * s);
-          e.style.backgroundPosition = px(-g2.ox * s) + " " + px(-g2.oy * s);
+          const e = mk("r3-seg" + (g2.re ? " re" : "") + (intro && !RM ? " r3-un" : ""), { top: px(yy), width: px(sw), height: px(g2.u * s), backgroundImage: "url(" + TEX + ")", backgroundSize: px(TEXW * s) + " " + px(TEXH * s), backgroundPosition: px(-g2.ox * s) + " " + px(-g2.oy * s) }, st1);
           if (intro && !RM) e.style.animationDelay = (d += 0.12).toFixed(2) + "s";
-          st1.append(e); yy += g2.u * s;
+          if (g2.re) {
+            /* 재활용 이름표: 이 줄 가운데 (바닥 좌표로 바꿔서 표시) */
+            const from = ev.S.get(g2.root);
+            const mid = off + (yy + g2.u * s / 2);
+            const cx = sl.o === "v" ? sl.i * RW * s + sw / 2 : Math.min(Math.max(mid, 8), W - 8);
+            const cy = sl.o === "v" ? Math.min(Math.max(mid, 8), H - 8) : H - sl.i * RW * s - sw / 2;
+            mark(cx, cy, "폭 " + fcm(sl.w) + " · 재활용" + (from ? "(" + from.room.name + " 남은 폭)" : ""), "re", 4, "재활용 " + Math.round(sl.w / 10));
+          }
+          yy += g2.u * s;
         }
-        if (sl.i > 0) { const sm = document.createElement("div"); sm.className = "r3-seam"; sm.style.height = px(sl.L * s); st1.append(sm); }
-        fl.append(st1);
+        if (sl.i > 0) mk("r3-seam", { height: px(sl.L * s) }, st1);
+        /* 장판 폭 눈금 (바닥 바깥 앞쪽 또는 오른쪽) */
+        const a0 = sl.i * RW * s, a1 = a0 + sw;
+        /* 폭 글씨는 줄 한가운데 (바깥 회색 치수 글씨와 안 겹치게). 재활용 줄은 위 초록 이름표에 폭까지 같이 */
+        const wt = "폭 " + fcm(sl.w), ws = String(Math.round(sl.w / 10));
+        if (o === "v") { mk("r3-dim", { left: px(a0 + 1), top: px(H + 8), width: px(sw - 2), height: "0px", borderColor: WOODC }, sc); if (!S1.segs.length) mark((a0 + a1) / 2, H / 2, wt, "w", 4, ws, [[(a0 + a1) / 2, H * 0.28], [(a0 + a1) / 2, H * 0.72]]); }
+        else { mk("r3-dim v", { left: px(W + 8), top: px(H - a1 + 1), width: "0px", height: px(sw - 2), borderColor: WOODC }, sc); if (!S1.segs.length) mark(W / 2, H - (a0 + a1) / 2, wt, "w", 4, ws, [[W * 0.28, H - (a0 + a1) / 2], [W * 0.72, H - (a0 + a1) / 2]]); }
       }
-      sc.append(fl);
-      /* 뒤 벽 (위쪽 가장자리) */
-      const wb = document.createElement("div"); wb.className = "r3-wall b";
-      wb.style.left = "0px"; wb.style.top = px(-WH); wb.style.width = px(W); wb.style.height = px(WH);
-      /* 왼쪽 벽 */
-      const wl = document.createElement("div"); wl.className = "r3-wall l";
-      wl.style.left = px(-WH); wl.style.top = "0px"; wl.style.width = px(WH); wl.style.height = px(H);
-      const face = document.createElement("div"); face.className = "r3-face";
-      face.style.width = px(H); face.style.height = px(WH); face.style.transform = "translate(0," + px(H) + ") rotate(-90deg)";
-      wl.append(face);
-      /* 문: 뒤 벽이 넉넉하면 뒤 벽 오른쪽, 아니면 왼쪽 벽 */
-      const door = document.createElement("div"); door.className = "r3-door"; door.innerHTML = "<i></i>";
-      door.style.width = px(DOOR_W * s); door.style.height = px(DOOR_H * s);
-      const win = document.createElement("div"); win.className = "r3-win";
+      /* 방 가로 세로 치수 (회색): 가로는 앞쪽, 세로는 오른쪽. 장판 폭 눈금보다 한 칸 바깥 */
+      const gF = o === "v" ? 22 : 10, gR = o === "h" ? 22 : 10;
+      mk("r3-dim", { left: "0px", top: px(H + gF), width: px(W), height: "0px", borderColor: DIMC }, sc);
+      mark(W / 2, H + gF, "가로 " + Math.round(r.w / 10) + "cm", "d", 3, Math.round(r.w / 10) + "cm", [[W * 0.25, H + gF], [W * 0.75, H + gF], [W / 2, H - 12]]);
+      mk("r3-dim v", { left: px(W + gR), top: "0px", width: "0px", height: px(H), borderColor: DIMC }, sc);
+      mark(W + gR, H / 2, "세로 " + Math.round(r.h / 10) + "cm", "d", 3, Math.round(r.h / 10) + "cm", [[W + gR, H * 0.25], [W + gR, H * 0.75], [W + gR, H * 0.9], [W + gR, H * 0.1], [W - 12, H / 2]]);
+      /* 뒤 벽, 왼쪽 벽, 문, 창 */
+      const wb = mk("r3-wall b", { left: "0px", top: px(-WH), width: px(W), height: px(WH) }, sc);
+      const wl = mk("r3-wall l", { left: px(-WH), top: "0px", width: px(WH), height: px(H) }, sc);
+      const face = mk("r3-face", { width: px(H), height: px(WH), transform: "translate(0," + px(H) + ") rotate(-90deg)" }, wl);
+      const door = mk("r3-door", { width: px(DOOR_W * s), height: px(DOOR_H * s) }); door.innerHTML = "<i></i>";
       if (Wm >= DOOR_W + 400) {
         door.style.left = px(W - (DOOR_W + 200) * s); wb.append(door);
-        if (Hm >= 1600) { win.style.width = px(Math.min(1400, Hm - 600) * s); win.style.height = px(1000 * s); win.style.top = px(500 * s); win.style.left = px((Hm - Math.min(1400, Hm - 600)) / 2 * s); face.append(win); }
-      } else {
-        door.style.left = px(Math.max(0, (Hm - DOOR_W) / 2) * s); face.append(door);
-      }
-      sc.append(wb, wl);
-      box.append(sc);
+        if (Hm >= 1600) { const ww = Math.min(1400, Hm - 600); mk("r3-win", { width: px(ww * s), height: px(1000 * s), top: px(500 * s), left: px((Hm - ww) / 2 * s) }, face); }
+      } else { door.style.left = px(Math.max(0, (Hm - DOOR_W) / 2) * s); face.append(door); }
+      /* 글씨 (화면 위, 똑바로) */
+      const lay = mk("r3-lay", null, box);
+      for (const k of marks) { k.t = mk("r3-tag " + k.kind, null, lay); k.t.textContent = k.text; }
+      const place = () => {
+        const bb = box.getBoundingClientRect();
+        const used = [];
+        /* 중요한 글씨부터 놓고, 겹치면 짧은 글씨(숫자만)로, 그래도 겹치면 숨김 */
+        for (const k of marks.slice().sort((a2, b2) => b2.pri - a2.pri)) {
+          let ok = false;
+          for (const txt of k.short ? [k.text, k.short] : [k.text]) for (const mm of k.ms) {
+            if (ok) break;
+            const m = mm.getBoundingClientRect();
+            const x0 = m.left - bb.left, y0 = m.top - bb.top;
+            k.t.textContent = txt; k.t.style.display = ""; k.t.style.visibility = "hidden";
+            const tw = k.t.offsetWidth, th = k.t.offsetHeight;
+            const x = Math.min(Math.max(x0, tw / 2 + 4), bb.width - tw / 2 - 4), y = Math.min(Math.max(y0, th / 2 + 44), bb.height - th / 2 - 4);
+            const rc = { l: x - tw / 2 - 2, r: x + tw / 2 + 2, t: y - th / 2 - 1, b: y + th / 2 + 1 };
+            if (used.some((u) => u.l < rc.r && rc.l < u.r && u.t < rc.b && rc.t < u.b)) continue;
+            k.t.style.left = px(x); k.t.style.top = px(y); k.t.style.visibility = ""; used.push(rc); ok = true;
+          }
+          if (!ok) k.t.style.display = "none";
+        }
+      };
+      const setRot = () => { sc.style.transform = "rotateX(60deg) rotateZ(" + rz3[r.id] + "deg)"; requestAnimationFrame(place); };
+      setRot();
       /* 옆으로 밀어서 돌리기 */
       let sx = null, r0 = 0;
       box.addEventListener("pointerdown", (e) => { sx = e.clientX; r0 = rz3[r.id]; });
@@ -659,205 +462,14 @@
       const end = () => { sx = null; };
       box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end); box.addEventListener("pointerleave", end);
       host.append(box);
+      requestAnimationFrame(place);
     });
   }
-
-  $("jCopy").onclick = async () => {
-    if (!st.ev || !st.ev.cuts.length) { toast("먼저 공간 크기를 넣어 주세요"); return; }
-    const t = cutText(st.ev);
-    try { await navigator.clipboard.writeText(t); toast("재단 요청을 복사했어요"); }
-    catch (e) { const ta = document.createElement("textarea"); ta.value = t; ta.style.cssText = "position:fixed;opacity:0"; document.body.append(ta); ta.select(); try { document.execCommand("copy"); toast("재단 요청을 복사했어요"); } catch (x) { toast("복사가 안 돼요. 길게 눌러 직접 복사해 주세요"); } ta.remove(); }
-  };
-
-  let toastT = 0;
-  function toast(msg) {
-    const t = $("jToast"); t.textContent = msg; t.hidden = false;
-    t.style.animation = "none"; void t.offsetWidth; t.style.animation = "";
-    clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 2400);
-  }
-
-  /* ---------- 끌어다 놓기 ---------- */
-  function svgPt(e) {
-    const m = geo.svg.getScreenCTM(); if (!m) return { x: 0, y: 0 };
-    const p = geo.svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(m.inverse());
-  }
-  function slotAt(e) {
-    let hit = null;
-    for (const q of geo.slots) {
-      const node = q.g || geo.svg.querySelector('[data-sid="' + q.sl.id + '"]');
-      if (!node) continue;
-      const b = node.getBoundingClientRect();
-      if (e.clientX >= b.left - 4 && e.clientX <= b.right + 4 && e.clientY >= b.top - 4 && e.clientY <= b.bottom + 4) {
-        if (!hit || q.g) hit = q;
-      }
-    }
-    return hit;
-  }
-  /* 이 조각을 이 줄에 놓을 수 있는지 (안 되면 이유) */
-  function canPlace(p, q) {
-    if (!q || !q.ss) return "칸 위에 놓아 주세요";
-    if (q.sl.w >= RW) return "꽉 찬 줄(" + RW + "폭)에는 조각을 못 넣어요";
-    if (q.ss.unc <= 0) return "이 줄은 이미 다 채워졌어요";
-    if (p.root === q.sl.id) return "자기 줄에서 나온 조각이에요";
-    if (p.w < q.sl.w) return "조각 폭 " + fcm(p.w) + "이 줄 폭 " + fcm(q.sl.w) + "보다 좁아요";
-    if (p.len < q.ss.unc) return "조각 길이 " + fm(p.len) + "m가 줄 길이 " + fm(q.ss.unc) + "m보다 짧아요 (재활용은 한 번에 통째로만 써요)";
-    return "";
-  }
-  let mark = null;
-  function showMark(q, ok) {
-    if (mark) { mark.remove(); mark = null; }
-    if (!q || !q.g) return;
-    mark = el("rect", { width: q.w, height: q.h, fill: ok ? "rgba(31,138,91,.35)" : "rgba(194,65,45,.35)", stroke: ok ? "#1f8a5b" : "#c2412d", "stroke-width": 3 }, q.g);
-  }
-  function place(pid, sid, viaFly) {
-    const ev = st.ev, s = ev.S.get(sid);
-    let moves = st.moves.slice();
-    let note = "";
-    if (s && s.frozen) {
-      /* 이 줄의 남는 폭이 다른 곳에 쓰이고 있으면 그 배치는 되돌림 */
-      const before = moves.length;
-      moves = moves.filter((m) => { const pp = ev.P.get(m.p); return !(pp && pp.root === sid) && !(m.p[0] === "F" && m.p.indexOf(sid) === 1); });
-      if (moves.length !== before) note = s.room.name + " " + (s.i + 1) + "번째 줄에서 나온 조각 배치는 되돌렸어요";
-    }
-    moves.push({ p: pid, s: sid });
-    const old = ev.total;
-    st.moves = moves; st.sel = null;
-    update(false);
-    const d = old - st.ev.total;
-    toast(note || (d > 0 ? fm(d) + "m 아꼈어요" : "이어 붙였어요"));
-    popSeg(sid, pid);
-  }
-  function popSeg(sid, pid) {
-    const n = geo.svg && geo.svg.querySelector('.seg-re[data-sid="' + sid + '"][data-pid="' + pid + '"] > g');
-    if (n && !RM) { n.classList.remove("jp-un"); void n.getBoundingClientRect(); n.style.animationDelay = "0s"; n.classList.add("jp-un"); }
-  }
-  /* 끄는 조각을 맨 위로 (다시 붙이면 등장 애니메이션이 처음부터 다시 돌아 안 보이므로 먼저 뺌) */
-  function liftUp(g) {
-    for (const n of g.querySelectorAll(".jp-pop")) n.classList.remove("jp-pop");
-    g.parentNode.appendChild(g);
-  }
-  let drag = null;
-  $("jBoard").addEventListener("pointerdown", (e) => {
-    if (st.busy || !geo || !geo.svg) return;
-    if (e.target.closest(".pc-scrap")) { toast("한 번 잘라 쓰고 남은 조각이라 다시 재활용하지 않아요"); return; }
-    const pc = e.target.closest(".pc");
-    if (pc) {
-      const it = geo.pieces.find((q) => q.g === pc); if (!it) return;
-      e.preventDefault();
-      const pt = svgPt(e);
-      drag = { it, sx: e.clientX, sy: e.clientY, dx: pt.x - it.x, dy: pt.y - it.y, moved: false, id: e.pointerId };
-      try { geo.svg.setPointerCapture(e.pointerId); } catch (x) {}
-      return;
-    }
-    const re = e.target.closest(".seg-re");
-    if (re) { drag = { undo: re, sx: e.clientX, sy: e.clientY }; return; }
-    if (st.sel) { drag = { tapSlot: true, sx: e.clientX, sy: e.clientY }; }
-  });
-  $("jBoard").addEventListener("pointermove", (e) => {
-    if (!drag || !drag.it) return;
-    if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
-    if (!drag.moved) {
-      drag.moved = true;
-      liftUp(drag.it.g);
-      drag.it.g.style.filter = "drop-shadow(0 6px 10px rgba(0,0,0,.35))";
-    }
-    const pt = svgPt(e), q = slotAt(e);
-    const rot = q && q.sl.o === "h" ? " rotate(-90 " + drag.it.w / 2 + " " + drag.it.h / 2 + ")" : "";
-    drag.it.g.setAttribute("transform", "translate(" + (pt.x - drag.dx) + "," + (pt.y - drag.dy) + ")" + rot);
-    const why = q ? canPlace(drag.it.p, q) : "x";
-    showMark(q, !why);
-  });
-  function endDrag(e) {
-    if (!drag) return;
-    const d = drag; drag = null;
-    showMark(null);
-    if (d.undo) {
-      if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 8) {
-        const sid = d.undo.dataset.sid, pid = d.undo.dataset.pid;
-        st.moves = st.moves.filter((m) => !(m.s === sid && m.p === pid));
-        const old = st.ev.total; update(false);
-        toast("조각을 뺐어요 · " + fm(st.ev.total - old) + "m 더 필요해요");
-      }
-      return;
-    }
-    if (d.tapSlot) {
-      const q = slotAt(e), p = st.ev.P.get(st.sel);
-      if (q && p) { const why = canPlace(p, q); if (why) toast(why); else place(p.id, q.sl.id); }
-      return;
-    }
-    const it = d.it;
-    if (!d.moved) {
-      st.sel = st.sel === it.p.id ? null : it.p.id;
-      update(false);
-      if (st.sel) toast("이 조각을 놓을 점선 칸을 눌러 주세요");
-      return;
-    }
-    const q = slotAt(e), why = q ? canPlace(it.p, q) : "칸 위에 놓아 주세요";
-    if (!why) { it.g.style.filter = ""; place(it.p.id, q.sl.id); return; }
-    toast(why);
-    /* 제자리로 */
-    const m = /translate\(([-\d.e]+),([-\d.e]+)\)/.exec(it.g.getAttribute("transform") || "");
-    const x0 = m ? +m[1] : it.x, y0 = m ? +m[2] : it.y;
-    if (RM) { update(false); return; }
-    const t0 = performance.now();
-    const f = (now) => { const k = Math.min(1, (now - t0) / 260), ee = 1 - Math.pow(1 - k, 3); it.g.setAttribute("transform", "translate(" + (x0 + (it.x - x0) * ee) + "," + (y0 + (it.y - y0) * ee) + ")"); if (k < 1) requestAnimationFrame(f); else { it.g.style.filter = ""; } };
-    requestAnimationFrame(f);
-  }
-  $("jBoard").addEventListener("pointerup", endDrag);
-  $("jBoard").addEventListener("pointercancel", (e) => { if (drag && drag.it) { drag.moved = false; } drag = null; showMark(null); update(false); });
-
-  /* ---------- 자동 이어붙이기 (조각이 날아가서 붙는 모습) ---------- */
-  function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
-  function fly(pid, sid) {
-    return new Promise((res) => {
-      const it = geo.pieces.find((q) => q.p.id === pid);
-      const tgt = geo.slots.find((q) => q.sl.id === sid);
-      if (!it || !tgt || !tgt.g || RM) { place(pid, sid); return res(); }
-      liftUp(it.g);
-      it.g.style.filter = "drop-shadow(0 8px 12px rgba(0,0,0,.35))";
-      const b = tgt.g.getBoundingClientRect(), m = geo.svg.getScreenCTM();
-      const inv = m.inverse(), P = geo.svg.createSVGPoint();
-      P.x = b.left; P.y = b.top; const a = P.matrixTransform(inv);
-      const rot = tgt.sl.o === "h" ? -90 : 0;
-      const tx = a.x, ty = rot ? a.y + it.w : a.y;
-      const x0 = it.x, y0 = it.y, t0 = performance.now(), D = 650;
-      const f = (now) => {
-        const k = Math.min(1, (now - t0) / D), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-        const lift = Math.sin(k * Math.PI) * -30;
-        it.g.setAttribute("transform", "translate(" + (x0 + (tx - x0) * e) + "," + (y0 + (ty - y0) * e + lift) + ") rotate(" + rot * e + ")");
-        if (k < 1) requestAnimationFrame(f); else { place(pid, sid); res(); }
-      };
-      requestAnimationFrame(f);
-    });
-  }
-  $("jPlay").onclick = async () => {
-    if (st.busy || !st.best) return;
-    const plan = st.best.moves.slice();
-    if (!plan.length) { toast("이 크기에서는 이어 붙일 조각이 없어요"); return; }
-    st.busy = true; $("jPlay").disabled = true; $("jClear").disabled = true;
-    st.slots = st.best.slots; st.moves = []; st.sel = null;
-    st.intro = true; update(true);
-    try { $("jBoard").scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (x) {}
-    await sleep(RM ? 0 : 1100);
-    for (const mv of plan) {
-      if (!st.ev.P.get(mv.p) && !(mv.p[0] === "F" && mv.p.indexOf(".") < 0)) continue;
-      await fly(mv.p, mv.s);
-      await sleep(RM ? 0 : 350);
-    }
-    const save = Math.max(0, st.base - st.ev.total);
-    toast(save > 0 ? "남는 조각을 이어 써서 " + fm(save) + "m 아꼈어요" : "다 이어 붙였어요");
-    st.busy = false; $("jPlay").disabled = false; $("jClear").disabled = false;
-  };
-  $("jClear").onclick = () => {
-    if (st.busy || !st.rooms.length) return;
-    st.moves = []; st.sel = null; update(true);
-    toast("재활용 전 모습이에요. 남는 조각을 끌어서 붙여 보세요");
-  };
 
   /* 폰에서는 계산기 창이 열릴 때 폭이 생기므로, 폭이 바뀌면 다시 그림 */
   let lastW = 0;
-  const ro = window.ResizeObserver ? new ResizeObserver(() => { const w = $("jBoard").clientWidth; if (w && Math.abs(w - lastW) > 2) { lastW = w; if (st.ev && !st.busy && !drag) { drawRoll(st.ev, false); drawBoard(st.ev, false); draw3D(st.ev, false); } } }) : null;
-  if (ro) ro.observe($("jBoard"));
+  const ro = window.ResizeObserver ? new ResizeObserver(() => { const w = $("j3d").clientWidth; if (w && Math.abs(w - lastW) > 2) { lastW = w; if (st.ev) draw3D(st.ev, false); } }) : null;
+  if (ro) ro.observe($("j3d"));
 
   addRoom(false);
   window.__jp = { optimize, evaluate, roomSlots, soloBest, st, recompute };
