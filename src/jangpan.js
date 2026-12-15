@@ -347,6 +347,7 @@
     }
     drawRoll(ev, intro);
     drawBoard(ev, intro);
+    draw3D(ev, intro);
     drawCuts(ev);
     st.intro = false;
   }
@@ -423,11 +424,15 @@
     for (const r of st.rooms) {
       const W = (r.w + opt.turn) * s, H = (r.h + opt.turn) * s;
       const ss0 = st.slots.filter((q) => q.room.id === r.id), o = ss0.length ? ss0[0].o : "v";
-      if (x > 0 && x + ML + W + MR > cw) { x = 0; y += rowH + GAP; rowH = 0; }
+      /* 공간 이름이 옆 공간 이름과 겹치지 않게, 이름 길이만큼 자리를 잡음 */
+      const lbTxt = r.name + " · " + (o === "v" ? "세로 방향으로 깔기" : "가로 방향으로 깔기");
+      const lbW = [...lbTxt].reduce((a2, c) => a2 + (c.charCodeAt(0) > 255 ? 12 : 6.8), 0) + 4;
+      const foot = Math.max(ML + W + MR, lbW + 6);
+      if (x > 0 && x + foot > cw) { x = 0; y += rowH + GAP; rowH = 0; }
       const gx = x + ML, gy = y + MT;
       const g = el("g", { transform: "translate(" + gx + "," + gy + ")" }, layer);
       const lb = el("text", { x: -ML + 2, y: -31, "font-size": 12, "font-weight": 700, fill: r.color }, g);
-      lb.textContent = r.name + " · " + (o === "v" ? "세로 방향으로 깔기" : "가로 방향으로 깔기");
+      lb.textContent = lbTxt;
       /* 가로 치수 (위) */
       dimLine(g, 0, -12, W, -12, DIM, 4);
       tagText(g, W / 2, -12, fit("가로 " + Math.round(r.w / 10) + "cm", Math.round(r.w / 10) + "cm", W));
@@ -448,7 +453,7 @@
         else { const b0 = H - a1, b1 = H - a0; dimLine(g, W + 10, b0 + 0.5, W + 10, b1 - 0.5, WOOD, 4); if (len2 >= 40) tagText(g, W + 23, (b0 + b1) / 2, txt, { color: WOOD, bold: true, rot: -90 }); else tagText(g, W + 23, (b0 + b1) / 2, txt, { color: WOOD, bold: true }); }
       }
       for (const lb2 of geo.labels) if (lb2.rid === r.id && lb2.ax == null) { lb2.ax = gx + Math.min(Math.max(lb2.cx, 0), W); lb2.ay = gy + Math.min(Math.max(lb2.cy, 10), H - 10); }
-      x += ML + W + MR + GAP; rowH = Math.max(rowH, MT + H + MB);
+      x += foot + GAP; rowH = Math.max(rowH, MT + H + MB);
     }
     /* 재활용 이름표: 줄이 좁아도 글씨 전체가 보이게 흰 테두리 알약 모양으로 위에 얹음 */
     const tw = (t) => [...t].reduce((a, c) => a + (c.charCodeAt(0) > 255 ? 10.8 : 6.4), 0);
@@ -572,6 +577,91 @@
     li.innerHTML = '<span class="no">합</span><span class="d"><b>한 번에 주문하면</b>' + RW + "폭 장판 " + ev.cuts.length + "장으로 잘라서</span><span class=\"len\">" + fm(ev.total) + "m</span>";
     ol.append(li);
   }
+  /* ---------- 공간별 입체로 보기 (CSS 3D) ----------
+     바닥 = 깔리는 모습과 같은 줄, 같은 무늬 위치. 뒤 벽과 왼쪽 벽을 세우고 문(예시)을 붙임. 옆으로 밀면 돌아감 */
+  const WALL = 2300, DOOR_W = 900, DOOR_H = 2100;
+  const rz3 = {};
+  function draw3D(ev, intro) {
+    const host = $("j3d"); if (!host) return;
+    host.textContent = "";
+    if (!st.rooms.length) { const p = document.createElement("p"); p.className = "jp-empty"; p.textContent = "공간 크기를 넣으면 방 모양으로 깔린 모습이 나와요"; host.append(p); return; }
+    const cw = Math.max(240, host.clientWidth || 340);
+    const px = (v) => v.toFixed(2) + "px";
+    st.rooms.forEach((r, ri) => {
+      const Wm = r.w + opt.turn, Hm = r.h + opt.turn;
+      const ss0 = st.slots.filter((q) => q.room.id === r.id);
+      if (!ss0.length) return;
+      const o = ss0[0].o;
+      /* 방 크기에 맞춰 화면에 들어오는 배율 */
+      const s = Math.min((cw * 0.5) / Math.max(Wm, Hm), 150 / Math.max(Wm, Hm), 140 / WALL);
+      const W = Wm * s, H = Hm * s, WH = WALL * s;
+      const box = document.createElement("div"); box.className = "r3"; box.style.setProperty("--rc", r.color);
+      const cap = document.createElement("div"); cap.className = "r3-cap";
+      const nCut = ss0.filter((q) => ev.S.get(q.id).unc > 0).length, nRe = ss0.reduce((a, q) => a + ev.S.get(q.id).segs.length, 0);
+      cap.innerHTML = "<b></b><span></span>";
+      cap.querySelector("b").textContent = r.name + " · " + Math.round(r.w / 10) + "×" + Math.round(r.h / 10) + "cm";
+      cap.querySelector("span").textContent = (o === "v" ? "세로 방향 " : "가로 방향 ") + ss0[0].n + "줄" + (nRe ? " · 재활용 조각 " + nRe + "장" : "") + " · 새로 자르는 " + nCut + "장";
+      box.append(cap);
+      const sc = document.createElement("div"); sc.className = "r3-scene";
+      sc.style.width = px(W); sc.style.height = px(H); sc.style.marginLeft = px(-W / 2); sc.style.marginTop = px(-H / 2 + WH * 0.18);
+      if (rz3[r.id] == null) rz3[r.id] = 35;
+      const setRot = () => { sc.style.transform = "rotateX(60deg) rotateZ(" + rz3[r.id] + "deg)"; };
+      setRot();
+      /* 바닥 */
+      const fl = document.createElement("div"); fl.className = "r3-floor"; fl.style.width = px(W); fl.style.height = px(H);
+      let d = ri * 0.1;
+      for (const sl of ss0) {
+        const S1 = ev.S.get(sl.id);
+        const off = -((sl.L - sl.along) / 2) * s, sw = sl.w * s;
+        const st1 = document.createElement("div"); st1.className = "r3-strip";
+        st1.style.width = px(sw); st1.style.height = px(sl.L * s);
+        st1.style.transform = sl.o === "v" ? "translate(" + px(sl.i * RW * s) + "," + px(off) + ")" : "translate(" + px(off) + "," + px(H - sl.i * RW * s) + ") rotate(-90deg)";
+        let yy = 0;
+        const segs = S1.segs.map((g2) => ({ u: g2.u, ox: g2.ox, oy: g2.oy, re: true })).concat(S1.unc > 0 ? [{ u: S1.unc, ox: 0, oy: 0, re: false }] : []);
+        for (const g2 of segs) {
+          const e = document.createElement("div"); e.className = "r3-seg" + (g2.re ? " re" : "") + (intro && !RM ? " r3-un" : "");
+          e.style.top = px(yy); e.style.width = px(sw); e.style.height = px(g2.u * s);
+          e.style.backgroundImage = "url(" + TEX + ")";
+          e.style.backgroundSize = px(TEXW * s) + " " + px(TEXH * s);
+          e.style.backgroundPosition = px(-g2.ox * s) + " " + px(-g2.oy * s);
+          if (intro && !RM) e.style.animationDelay = (d += 0.12).toFixed(2) + "s";
+          st1.append(e); yy += g2.u * s;
+        }
+        if (sl.i > 0) { const sm = document.createElement("div"); sm.className = "r3-seam"; sm.style.height = px(sl.L * s); st1.append(sm); }
+        fl.append(st1);
+      }
+      sc.append(fl);
+      /* 뒤 벽 (위쪽 가장자리) */
+      const wb = document.createElement("div"); wb.className = "r3-wall b";
+      wb.style.left = "0px"; wb.style.top = px(-WH); wb.style.width = px(W); wb.style.height = px(WH);
+      /* 왼쪽 벽 */
+      const wl = document.createElement("div"); wl.className = "r3-wall l";
+      wl.style.left = px(-WH); wl.style.top = "0px"; wl.style.width = px(WH); wl.style.height = px(H);
+      const face = document.createElement("div"); face.className = "r3-face";
+      face.style.width = px(H); face.style.height = px(WH); face.style.transform = "translate(0," + px(H) + ") rotate(-90deg)";
+      wl.append(face);
+      /* 문: 뒤 벽이 넉넉하면 뒤 벽 오른쪽, 아니면 왼쪽 벽 */
+      const door = document.createElement("div"); door.className = "r3-door"; door.innerHTML = "<i></i>";
+      door.style.width = px(DOOR_W * s); door.style.height = px(DOOR_H * s);
+      const win = document.createElement("div"); win.className = "r3-win";
+      if (Wm >= DOOR_W + 400) {
+        door.style.left = px(W - (DOOR_W + 200) * s); wb.append(door);
+        if (Hm >= 1600) { win.style.width = px(Math.min(1400, Hm - 600) * s); win.style.height = px(1000 * s); win.style.top = px(500 * s); win.style.left = px((Hm - Math.min(1400, Hm - 600)) / 2 * s); face.append(win); }
+      } else {
+        door.style.left = px(Math.max(0, (Hm - DOOR_W) / 2) * s); face.append(door);
+      }
+      sc.append(wb, wl);
+      box.append(sc);
+      /* 옆으로 밀어서 돌리기 */
+      let sx = null, r0 = 0;
+      box.addEventListener("pointerdown", (e) => { sx = e.clientX; r0 = rz3[r.id]; });
+      box.addEventListener("pointermove", (e) => { if (sx == null) return; rz3[r.id] = Math.max(4, Math.min(86, r0 - (e.clientX - sx) * 0.45)); setRot(); });
+      const end = () => { sx = null; };
+      box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end); box.addEventListener("pointerleave", end);
+      host.append(box);
+    });
+  }
+
   $("jCopy").onclick = async () => {
     if (!st.ev || !st.ev.cuts.length) { toast("먼저 공간 크기를 넣어 주세요"); return; }
     const t = cutText(st.ev);
@@ -766,7 +856,7 @@
 
   /* 폰에서는 계산기 창이 열릴 때 폭이 생기므로, 폭이 바뀌면 다시 그림 */
   let lastW = 0;
-  const ro = window.ResizeObserver ? new ResizeObserver(() => { const w = $("jBoard").clientWidth; if (w && Math.abs(w - lastW) > 2) { lastW = w; if (st.ev && !st.busy && !drag) { drawRoll(st.ev, false); drawBoard(st.ev, false); } } }) : null;
+  const ro = window.ResizeObserver ? new ResizeObserver(() => { const w = $("jBoard").clientWidth; if (w && Math.abs(w - lastW) > 2) { lastW = w; if (st.ev && !st.busy && !drag) { drawRoll(st.ev, false); drawBoard(st.ev, false); draw3D(st.ev, false); } } }) : null;
   if (ro) ro.observe($("jBoard"));
 
   addRoom(false);

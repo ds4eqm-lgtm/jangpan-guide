@@ -620,6 +620,32 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 @media (prefers-reduced-motion:reduce){.jp-un,.jp-grow,.jp-pulse,.jp-pop,.jp-res.bump .jp-big em{animation:none}}
 .jp-toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);max-width:calc(100% - 24px);padding:8px 14px;border-radius:10px;background:rgba(20,24,30,.9);color:#fff;font-size:12.5px;line-height:1.4;text-align:center;word-break:keep-all;pointer-events:none;animation:jpPop .25s ease-out}
 .jp-sec{position:relative}
+/* 공간별 입체 보기 (CSS 3D) */
+.jp-3d{display:grid;gap:12px}
+.r3{position:relative;height:270px;border-radius:16px;overflow:hidden;perspective:1000px;perspective-origin:50% 30%;background:linear-gradient(180deg,#fbfaf6 0%,#efede6 100%);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+:root[data-theme="dark"] .r3{background:linear-gradient(180deg,#2a2a2a,#1c1c1c)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .r3{background:linear-gradient(180deg,#2a2a2a,#1c1c1c)}}
+.r3:active{cursor:grabbing}
+.r3-cap{position:absolute;left:12px;top:10px;right:12px;z-index:2;pointer-events:none;line-height:1.3}
+.r3-cap b{display:block;font-family:"PretendardB",var(--font);font-size:13.5px;color:var(--rc,#1a1a1a)}
+.r3-cap span{font-size:11.5px;color:var(--muted)}
+.r3-scene{position:absolute;left:50%;top:62%;transform-style:preserve-3d;transform-origin:50% 50%}
+.r3-floor{position:absolute;left:0;top:0;overflow:hidden;background:#ddd;box-shadow:0 0 0 2px var(--rc,#1a1a1a)}
+.r3-strip{position:absolute;left:0;top:0;transform-origin:0 0}
+.r3-seg{position:absolute;left:0;background-repeat:repeat}
+.r3-seg.re{box-shadow:inset 0 0 0 2px #1f8a5b}
+.r3-seam{position:absolute;top:0;left:0;width:1px;background:rgba(0,0,0,.55)}
+.r3-un{transform-origin:50% 0;animation:jpUnroll .8s cubic-bezier(.2,.7,.2,1) both}
+.r3-wall{position:absolute;background:linear-gradient(180deg,#f7f5f0,#e9e5dc);box-shadow:inset 0 -6px 0 #d8d2c6}
+.r3-wall.b{transform-origin:50% 100%;transform:rotateX(-90deg)}
+.r3-wall.l{transform-origin:100% 50%;transform:rotateY(90deg);background:linear-gradient(90deg,#ece8df,#ddd7cb);box-shadow:inset -6px 0 0 #cfc8ba}
+.r3-face{position:absolute;left:0;top:0;transform-origin:0 0}
+.r3-door{position:absolute;bottom:0;background:#fff;border:2px solid #b9ad9a;border-bottom:0;border-radius:2px 2px 0 0;box-sizing:border-box}
+.r3-door::before{content:"";position:absolute;inset:12% 14% 50% 14%;border:1.5px solid #ddd3c4;border-radius:2px}
+.r3-door::after{content:"";position:absolute;inset:56% 14% 8% 14%;border:1.5px solid #ddd3c4;border-radius:2px}
+.r3-door i{position:absolute;right:10%;top:52%;width:9%;min-width:3px;aspect-ratio:1;border-radius:50%;background:#8a7a62}
+.r3-win{position:absolute;background:linear-gradient(135deg,#d9ecf7,#bcd9ea);border:2px solid #fff;box-shadow:0 0 0 1px #c8c1b4}
+@media (prefers-reduced-motion:reduce){.r3-un{animation:none}}
 /* 재단 요청 */
 .jp-cuts{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:cut}
 .jp-cuts li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
@@ -770,6 +796,11 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
           <div class="jp-board" id="jBoard"></div>
           <div class="jp-toast" id="jToast" role="status" hidden></div>
         </section>
+        <section class="jp-sec" aria-labelledby="j3dH">
+          <div class="jp-sec-h"><h3 id="j3dH">공간별 입체로 보기</h3><span class="jp-leg">손가락으로 옆으로 밀면 돌아가요</span></div>
+          <div class="jp-3d" id="j3d"></div>
+          <p class="jp-help">문 위치와 벽 높이는 모습을 보여주기 위한 예시예요</p>
+        </section>
         <section class="jp-sec" aria-labelledby="jCutH">
           <div class="jp-sec-h"><h3 id="jCutH">재단 요청</h3><button type="button" class="jp-copy" id="jCopy">복사</button></div>
           <ol class="jp-cuts" id="jCutList"></ol>
@@ -814,7 +845,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 <script src="orient.js?v=2026.11.30a"></script>
 <script src="camera.js?v=2026.11.30a"></script>
 <script src="samcut.js?v=2026.11.30a"></script>
-<script src="jangpan.js?v=202611J"></script>
+<script src="jangpan.js?v=202612J"></script>
 <script>
 (function(){
 "use strict";
@@ -845,7 +876,7 @@ const FLOORISH=new Set(["floor","flooring"]);
 /* 창문, 문, 바깥 풍경: 이 둘레에 떨어져 있는 바닥 조각은 베란다나 창밖으로 봄 */
 const OPENING=new Set(["windowpane","door","screen door","curtain","blind","railing","bannister","fence","sky","building","skyscraper","house","tree","mountain","hill","palm"]);
 const HEIC_URL="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";
-const VERSION="202611J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
+const VERSION="202612J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
 const bust=u=>u+(u.indexOf("?")<0?"?":"&")+"v="+VERSION;
 const PICK_KEY="floorPickAt";
 /* 바닥을 다 깐 뒤 사진 위 안내 */
