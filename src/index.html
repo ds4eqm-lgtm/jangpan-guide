@@ -3,11 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>장판 구매 가이드 | 새로고침</title>
+<title>장판 구매 가이드 | 오늘까세</title>
 <!-- 방문자 통계는 아직 안 붙임 (붙이려면 구글 애널리틱스에서 이 앱용 측정 ID 를 새로 만들어 넣기) -->
 <link rel="icon" type="image/png" href="brand/icon.png">
 <link rel="apple-touch-icon" href="brand/icon.png">
-<meta name="theme-color" content="#e5e5e5">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="장판 가이드">
+<meta name="application-name" content="장판 가이드">
+<meta name="theme-color" content="#fcdf33">
 <meta name="description" content="우리집 사진을 올리면 장판이 깔린 모습과 필요한 장판 길이를 바로 알려드려요">
 <link rel="preload" href="fonts/pretendard-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/pretendard-bold.woff2" as="font" type="font/woff2" crossorigin>
@@ -18,18 +21,19 @@
 @font-face{font-family:"PretendardB";src:url("fonts/pretendard-bold.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 /* 레이아웃: 위 사진 무대, 아래 제품 고르기 / 넓은 화면은 왼쪽 무대, 오른쪽 조작판 */
 :root{
-  /* 새로고침 스토어 색: 상단 베이지 띠, 로고 남색, 따뜻한 흰 바탕 */
-  --paper:#ffffff; --card:#ffffff; --ink:#1f2a3a; --muted:#7a7a7a; --line:#e3e3e3; --band:#e5e5e5;
-  --accent:#1f3453; --accent-ink:#ffffff; --accent-soft:#eef0f3; --stage:#efefef; --warn:#a15c1c;
-  --navy:#1f3453; --btn2:#e5e5e5; --btn2-ink:#6a6a6a; --title:#1f3453; --sub:#7a7a7a; --sub2:#9a9a9a;
+  /* 오늘까세 스토어 색: 상단 노란 띠(FCDF33), 검정 로고와 글씨, 흰 바탕 */
+  --paper:#ffffff; --card:#ffffff; --ink:#1a1a1a; --muted:#7a7a7a; --line:#e6e6e6; --band:#fcdf33;
+  --accent:#1a1a1a; --accent-ink:#ffffff; --accent-soft:#f6f4ec; --stage:#efefef; --warn:#a15c1c;
+  --navy:#1a1a1a; --btn2:#eeeeee; --btn2-ink:#5a5a5a; --title:#111111; --sub:#7a7a7a; --sub2:#9a9a9a;
+  --yel:#fcdf33; --yel-ink:#1a1a1a; --dock:#f2f2f2;
   --font:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --r:14px;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --paper:#15171b; --card:#1e2127; --ink:#eef0f3; --muted:#a29a92; --line:#2e323a; --band:#23272e;
-  --accent:#d6c6b2; --accent-ink:#1a1f2a; --accent-soft:#2a2f38; --stage:#0f1114; --warn:#e2a35a; --btn2:#2a2e35; --btn2-ink:#d6d6d6; --title:#ffffff; --sub:#c8c8c8; --sub2:#a8a8a8; --stkline:#8b97aa; color-scheme:dark}}
-:root[data-theme="dark"]{--paper:#15171b; --card:#1e2127; --ink:#eef0f3; --muted:#a29a92; --line:#2e323a; --band:#23272e;
-  --accent:#d6c6b2; --accent-ink:#1a1f2a; --accent-soft:#2a2f38; --stage:#0f1114; --warn:#e2a35a; --btn2:#2a2e35; --btn2-ink:#d6d6d6; --title:#ffffff; --sub:#c8c8c8; --sub2:#a8a8a8; --stkline:#8b97aa; color-scheme:dark}
+  --paper:#151515; --card:#1f1f1f; --ink:#f0f0f0; --muted:#a29a92; --line:#2f2f2f; --band:#1f1f1f;
+  --accent:#fcdf33; --accent-ink:#1a1a1a; --accent-soft:#2a2a2a; --stage:#0f1114; --warn:#e2a35a; --btn2:#2c2c2c; --btn2-ink:#d6d6d6; --title:#ffffff; --sub:#c8c8c8; --sub2:#a8a8a8; --stkline:#8b97aa; --navy:#3a3a3a; --dock:#1f1f1f; color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#151515; --card:#1f1f1f; --ink:#f0f0f0; --muted:#a29a92; --line:#2f2f2f; --band:#1f1f1f;
+  --accent:#fcdf33; --accent-ink:#1a1a1a; --accent-soft:#2a2a2a; --stage:#0f1114; --warn:#e2a35a; --btn2:#2c2c2c; --btn2-ink:#d6d6d6; --title:#ffffff; --sub:#c8c8c8; --sub2:#a8a8a8; --stkline:#8b97aa; --navy:#3a3a3a; --dock:#1f1f1f; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0}
@@ -43,7 +47,7 @@ body{background:var(--paper);color:var(--ink);font-family:var(--font);font-size:
 .logo-d{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo-l{display:none}:root:not([data-theme="light"]) .logo-d{display:block}}
 :root[data-theme="dark"] .logo-l{display:none}:root[data-theme="dark"] .logo-d{display:block}
-.band .tagline{font-family:"PretendardB",var(--font);font-size:21px;line-height:1.1;font-weight:700;color:var(--title,#1f3453);letter-spacing:-.01em;text-align:right;white-space:nowrap}
+.band .tagline{font-family:"PretendardB",var(--font);font-size:21px;line-height:1.1;font-weight:700;color:var(--title,#111);letter-spacing:-.01em;text-align:right;white-space:nowrap}
 header{margin:6px 0 14px}
 h1{font-family:"PretendardB",var(--font);font-size:22px;letter-spacing:-.01em;margin:0;font-weight:750;color:var(--ink);text-wrap:balance}
 header p{margin:2px 0 0;font-size:13.5px;color:var(--muted)}
@@ -418,7 +422,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
   #zFull[aria-pressed="true"]{background:var(--navy);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18)}
   .stage.comparing .stagebtns #zFull{display:none}
   /* 오른쪽 아래 세로 확대 막대 */
-  .zoombar{flex-direction:column;gap:0;padding:4px 0;width:42px;border-radius:999px;background:rgba(31,52,83,.88);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .zoombar{flex-direction:column;gap:0;padding:4px 0;width:42px;border-radius:999px;background:rgba(26,26,26,.82);-webkit-backdrop-filter:none;backdrop-filter:none}
   .zoombar button{width:42px;height:34px;border-radius:999px}
   .zoombar button svg{width:17px;height:17px}
   #zLevel{min-width:0;font-family:"PretendardB",var(--font);font-size:13px;line-height:1.6}
@@ -440,7 +444,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
   body[data-sheet] .discm,body.full .discm{display:none}
   .side>.disc{display:none!important}
   /* 아래 회색 메뉴 줄 (화면 끝까지) */
-  .side>.dock{margin:6px calc(-1*max(18px,env(safe-area-inset-left,0px))) 0;padding:12px 6px calc(12px + env(safe-area-inset-bottom,0px));background:var(--band);gap:0}
+  .side>.dock{margin:6px calc(-1*max(18px,env(safe-area-inset-left,0px))) 0;padding:12px 6px calc(12px + env(safe-area-inset-bottom,0px));background:var(--dock,#f2f2f2);gap:0}
   .dock .app{gap:6px;color:var(--title);font-size:11.5px;font-weight:400;letter-spacing:-.03em;border-radius:6px}
   .dock .app .ic{width:auto;height:30px;border-radius:0;background:none!important;box-shadow:none!important;color:var(--title);overflow:visible}
   .dock .app .ic svg,.dock .app .ic.photo.has svg{display:block;width:30px;height:30px}
@@ -449,10 +453,10 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
   .dock .app:active{background:rgba(0,0,0,.06)}
   .dock .app:active .ic{transform:none}
   /* 타일계산기만 남색 네모로 덮어서 따로 눈에 띄게 (메뉴 줄 위아래 끝까지) */
-  .dock .app[data-act="calc"]{align-self:stretch;margin:-12px -6px calc(-12px - env(safe-area-inset-bottom,0px)) 4px;padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));border-radius:0;background:var(--navy);color:#fff}
-  .dock .app[data-act="calc"] .ic{color:#fff}
+  .dock .app[data-act="calc"]{align-self:stretch;margin:-12px -6px calc(-12px - env(safe-area-inset-bottom,0px)) 4px;padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));border-radius:0;background:var(--yel,#fcdf33);color:#1a1a1a}
+  .dock .app[data-act="calc"] .ic{color:#1a1a1a}
   .dock .app[data-act="calc"]:has(+ #dockProduct:not([hidden])){margin-right:0}
-  .dock .app[data-act="calc"]:active{background:var(--navy);filter:brightness(1.15)}
+  .dock .app[data-act="calc"]:active{background:var(--yel,#fcdf33);filter:brightness(.95)}
 }
 /* 컴퓨터: 사진 무대를 사진 크기에 딱 맞춰서 옆이나 위아래 회색 여백이 안 생기게 */
 @media (min-width:900px){
@@ -475,7 +479,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
   .tag.r{right:60px}
 }
 /* 바닥을 다 깐 뒤 안내: 남색 반투명 띠에 굵은 글씨로 단정하게 */
-.chip.done{background:linear-gradient(90deg,rgba(31,52,83,.86),rgba(31,52,83,.72));color:#fff;font-family:"PretendardB",var(--font);font-weight:700;letter-spacing:-.01em}
+.chip.done{background:linear-gradient(90deg,rgba(26,26,26,.86),rgba(26,26,26,.72));color:#fff;font-family:"PretendardB",var(--font);font-weight:700;letter-spacing:-.01em}
 .chip.done .dot{display:none}
 /* 제품 분류 탭: 동그란 알약 대신 이름표, 버튼과 같은 네모 모양 */
 .cats button{border-radius:3px;border:0;background:var(--btn2);color:var(--btn2-ink);font-weight:400}
@@ -516,9 +520,9 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 #tutCard .row{display:flex;align-items:center;justify-content:space-between;margin-top:14px;gap:10px}
 #tutDots{display:flex;gap:6px}
 #tutDots i{width:7px;height:7px;border-radius:50%;background:#d7dce3;transition:width .2s,background .2s}
-#tutDots i.on{background:#1f3453;width:18px;border-radius:4px}
+#tutDots i.on{background:#1a1a1a;width:18px;border-radius:4px}
 #tutSkip{background:none;border:0;color:#9aa4b0;font:inherit;font-size:13px;padding:8px 6px}
-#tutNext{background:#1f3453;color:#fff;border:0;border-radius:999px;padding:9px 18px;font:inherit;font-weight:700;font-size:14px;font-family:"PretendardB",var(--font);margin-left:4px}
+#tutNext{background:#1a1a1a;color:#fff;border:0;border-radius:999px;padding:9px 18px;font:inherit;font-weight:700;font-size:14px;font-family:"PretendardB",var(--font);margin-left:4px}
 :root[data-theme="dark"] #tutCard{background:#1b2430;color:#fff}
 :root[data-theme="dark"] #tutCard .ttl{color:#fff}
 :root[data-theme="dark"] #tutCard .dsc{color:#aeb6c0}
@@ -537,7 +541,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 .jp-hero span{display:block;font-size:12.5px;line-height:1.45;color:var(--sub,var(--muted));word-break:keep-all;margin-top:2px}
 /* 공간 카드 */
 .jp .room{position:relative;padding:12px 12px 10px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
-.jp .room::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:4px;border-radius:0 4px 4px 0;background:var(--rc,#1f3453)}
+.jp .room::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:4px;border-radius:0 4px 4px 0;background:var(--rc,#1a1a1a)}
 .jp .room-h b{color:var(--rc,var(--title))}
 .jp .calc-in input{padding-right:40px}
 .jp-dir{display:flex;align-items:center;gap:8px;margin-top:8px}
@@ -568,7 +572,8 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 .jp-sw input:checked+i::after{transform:translateX(18px)}
 .jp-sw input:focus-visible+i{outline:2px solid var(--navy);outline-offset:2px}
 /* 결과: 줄자 느낌 */
-.jp-res{position:relative;overflow:hidden;margin-top:14px;padding:20px 16px 14px;border-radius:18px;background:#1f3453;color:#fff;text-align:center}
+.jp-res{position:relative;overflow:hidden;margin-top:14px;padding:20px 16px 14px;border-radius:18px;background:#1a1a1a;color:#fff;text-align:center}
+.jp-big em{color:var(--yel,#fcdf33)}
 .jp-tape{position:absolute;left:0;right:0;top:0;height:12px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 1px,transparent 1px 10px),repeating-linear-gradient(90deg,rgba(255,255,255,.8) 0 1.5px,transparent 1.5px 50px);-webkit-mask:linear-gradient(#000 0 0) top/100% 12px no-repeat;background-size:auto 6px,auto 12px;background-repeat:repeat-x;opacity:.55}
 .jp-res-h{margin:4px 0 0;font-size:13px;opacity:.8}
 .jp-big{margin:2px 0 0;line-height:1;font-variant-numeric:tabular-nums}
@@ -581,7 +586,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 .jp-stats b{font-size:12px;font-weight:600;white-space:nowrap}
 .jp-stats em{font-style:normal;font-family:"PretendardB",var(--font);font-size:19px;font-variant-numeric:tabular-nums}
 .jp-stats small{font-size:10.5px;opacity:.7;white-space:nowrap}
-.jp-stats .sv{background:#f0b97e;color:#3b2410}
+.jp-stats .sv{background:var(--yel,#fcdf33);color:#1a1a1a}
 .jp-stats .sv.zero{background:rgba(255,255,255,.1);color:#fff}
 .jp-res.bump .jp-big em{animation:jpBump .45s ease-out}
 @keyframes jpBump{30%{transform:scale(1.08)}}
@@ -594,7 +599,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 .jp-btns{display:flex;gap:6px}
 .jp-btns button,.jp-copy{min-height:0;height:32px;display:inline-flex;align-items:center;gap:4px;padding:0 11px;border:0;border-radius:99px;background:var(--btn2);color:var(--btn2-ink);font:inherit;font-size:12.5px;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .jp-btns button svg{width:13px;height:13px}
-#jPlay{background:var(--navy);color:#fff;font-family:"PretendardB",var(--font)}
+#jPlay{background:var(--yel,#fcdf33);color:#1a1a1a;font-family:"PretendardB",var(--font)}
 .jp-btns button:active,.jp-copy:active{filter:brightness(.93)}
 .jp-help{margin:0 0 8px;font-size:12px;line-height:1.45;color:var(--muted);word-break:keep-all}
 .jp-roll svg,.jp-board svg{display:block;width:100%;height:auto;overflow:visible}
@@ -617,7 +622,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 /* 재단 요청 */
 .jp-cuts{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:cut}
 .jp-cuts li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
-.jp-cuts .no{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--rc,#1f3453);color:#fff;font-family:"PretendardB",var(--font);font-size:13px}
+.jp-cuts .no{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--rc,#1a1a1a);color:#fff;font-family:"PretendardB",var(--font);font-size:13px}
 .jp-cuts .d{min-width:0;font-size:12px;line-height:1.4;color:var(--muted);word-break:keep-all}
 .jp-cuts .d b{display:block;font-size:14px;color:var(--ink);font-weight:600}
 .jp-cuts .d .re{color:var(--ok)}
@@ -629,8 +634,8 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 </head>
 <body>
 <div class="band"><div class="band-in">
-  <img class="logo logo-l" id="logo" src="brand/logo.png" alt="새로고침" width="273" height="67">
-  <img class="logo logo-d" src="brand/logo-white.png" alt="" width="273" height="67" aria-hidden="true">
+  <img class="logo logo-l" id="logo" src="brand/logo.png" alt="오늘까세" width="638" height="134">
+  <img class="logo logo-d" src="brand/logo-white.png" alt="" width="638" height="134" aria-hidden="true">
   <span class="tagline" aria-hidden="true">장판 구매 가이드</span>
 </div></div>
 <div class="wrap">
@@ -808,7 +813,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 <script src="orient.js?v=2026.11.30a"></script>
 <script src="camera.js?v=2026.11.30a"></script>
 <script src="samcut.js?v=2026.11.30a"></script>
-<script src="jangpan.js?v=202609J"></script>
+<script src="jangpan.js?v=202610J"></script>
 <script>
 (function(){
 "use strict";
@@ -839,7 +844,7 @@ const FLOORISH=new Set(["floor","flooring"]);
 /* 창문, 문, 바깥 풍경: 이 둘레에 떨어져 있는 바닥 조각은 베란다나 창밖으로 봄 */
 const OPENING=new Set(["windowpane","door","screen door","curtain","blind","railing","bannister","fence","sky","building","skyscraper","house","tree","mountain","hill","palm"]);
 const HEIC_URL="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";
-const VERSION="202609J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
+const VERSION="202610J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
 const bust=u=>u+(u.indexOf("?")<0?"?":"&")+"v="+VERSION;
 const PICK_KEY="floorPickAt";
 /* 바닥을 다 깐 뒤 사진 위 안내 */
@@ -2429,7 +2434,7 @@ $("tSave").onclick=async()=>{
   const wasCmp=S.compare,wasB=S.brush;S.compare=false;S.brush=false;S.fullRender=true;draw();S.fullRender=false;
   const c=document.createElement("canvas");c.width=S.W;c.height=S.H;const x=c.getContext("2d");x.drawImage(view,0,0);
   S.compare=wasCmp;S.brush=wasB;render();
-  /* 오른쪽 아래에 새로고침 로고(흰색)와 제품 이름 */
+  /* 오른쪽 아래에 오늘까세 로고(흰색)와 제품 이름 */
   const fs=Math.max(14,Math.round(S.W/42)),pad=Math.round(fs*.8);
   const pname=S.product?S.product.name:"";
   try{await document.fonts.load(fs+"px Pretendard");}catch(e){}
@@ -2438,14 +2443,14 @@ $("tSave").onclick=async()=>{
   const tw=pname?x.measureText(pname).width:0,gap=lg&&pname?pad:0,bw=lw+gap+tw+pad*2,bh=lh+pad*1.2;
   if(bw>pad*2){
     const bx=S.W-bw-pad,by=S.H-bh-pad;
-    x.fillStyle="rgba(32,52,83,.78)";x.beginPath();if(x.roundRect)x.roundRect(bx,by,bw,bh,bh/2);else x.rect(bx,by,bw,bh);x.fill();
+    x.fillStyle="rgba(20,20,20,.72)";x.beginPath();if(x.roundRect)x.roundRect(bx,by,bw,bh,bh/2);else x.rect(bx,by,bw,bh);x.fill();
     if(lg)x.drawImage(lg,bx+pad,by+(bh-lh)/2,lw,lh);
     if(pname){x.fillStyle="#fff";x.textBaseline="middle";x.fillText(pname,bx+pad+lw+gap,by+bh/2);}
   }
   const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.92));
   const name=(SHOP.name||"floor")+"_"+(S.product?S.product.code||"preview":"preview")+".jpg";
   const file=new File([blob],name,{type:"image/jpeg"});
-  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"구매 가이드"});return;}}catch(e){if(e&&e.name==="AbortError")return;}
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"장판 구매 가이드"});return;}}catch(e){if(e&&e.name==="AbortError")return;}
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
 };

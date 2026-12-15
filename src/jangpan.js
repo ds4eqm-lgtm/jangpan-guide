@@ -24,7 +24,7 @@
   let TEX = "", TEXW = RW, TEXH = RW, REP = 0;
   function useProd(p) { PROD = p || {}; TEX = PROD.board || PROD.image || ""; TEXW = +PROD.width || RW; TEXH = +PROD.height || RW; REP = +PROD.repeat || 0; }
   useProd(PROD);
-  const COLORS = ["#1f3453", "#2a8c82", "#d9772b", "#7a4fb5", "#3d8b37", "#c2456b", "#4a6fd1", "#8f6b2f", "#5d6b7a", "#b0413e"];
+  const COLORS = ["#1a1a1a", "#2a8c82", "#d9772b", "#7a4fb5", "#3d8b37", "#c2456b", "#4a6fd1", "#8f6b2f", "#5d6b7a", "#b0413e"];
   const NS = "http://www.w3.org/2000/svg";
   const ROOM_MAX = 10;
   const RM = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
