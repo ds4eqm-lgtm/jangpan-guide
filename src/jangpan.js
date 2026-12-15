@@ -380,11 +380,9 @@
       /* 맨 아래: 이 공간에서 새로 잘라야 하는 길이 (같은 길이끼리 묶어서) */
       const cutsR = ss0.map((q) => ev.S.get(q.id).unc).filter((u) => u > 0);
       const grp = {}; for (const u of cutsR) grp[u] = (grp[u] || 0) + 1;
-      const sumR = cutsR.reduce((a, u) => a + u, 0);
       const foot = mk("r3-foot", null, box);
-      foot.innerHTML = "<span></span><b></b>";
+      foot.innerHTML = "<span></span>";
       foot.querySelector("span").textContent = cutsR.length ? Object.keys(grp).sort((a, b) => b - a).map((u) => fm(+u) + "m × " + grp[u] + "장").join(" + ") : "새로 자를 장판 없음 (전부 재활용)";
-      foot.querySelector("b").textContent = cutsR.length ? "잘라야 할 길이 " + fm(sumR) + "m" : "";
       const sc = mk("r3-scene", { width: px(W), height: px(H), marginLeft: px(-W / 2), marginTop: px(-H / 2 + WH * 0.16) }, box);
       if (rz3[r.id] == null) rz3[r.id] = 35;
       /* 바닥 */
