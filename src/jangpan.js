@@ -177,11 +177,11 @@
     d.className = "room";
     d.dataset.id = "r" + ++uid;
     d.dataset.dir = "auto";
-    d.innerHTML = '<div class="room-h"><b></b><span class="ra">0.00 m² · 0.00평</span><button type="button" class="room-x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
-      '<div class="calc-in"><label><span class="t">가로</span><span class="f"><input class="rw" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="가로 예) 330"><span class="u">cm</span></span></label>' +
+    /* 한 화면에 보이게: 깔 방향 고르기를 공간 이름 줄에 같이 */
+    d.innerHTML = '<div class="room-h"><b></b><span class="ra">0.00 m² · 0.00평</span><div class="jp-seg jp-dseg" role="group" aria-label="장판 까는 방향"><button type="button" data-dir="auto" aria-pressed="true">자동</button><button type="button" data-dir="v" aria-pressed="false">세로</button><button type="button" data-dir="h" aria-pressed="false">가로</button></div><button type="button" class="room-x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<div class="calc-in"><label><span class="t">가로</span><span class="f"><input class="rw" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="예) 330"><span class="u">cm</span></span></label>' +
       '<span class="calc-x" aria-hidden="true">×</span>' +
-      '<label><span class="t">세로</span><span class="f"><input class="rh" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="세로 예) 400"><span class="u">cm</span></span></label></div>' +
-      '<div class="jp-dir"><span>깔 방향</span><div class="jp-seg" role="group" aria-label="장판 까는 방향"><button type="button" data-dir="auto" aria-pressed="true">자동</button><button type="button" data-dir="v" aria-pressed="false">세로 방향</button><button type="button" data-dir="h" aria-pressed="false">가로 방향</button></div></div>' +
+      '<label><span class="t">세로</span><span class="f"><input class="rh" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="예) 400"><span class="u">cm</span></span></label></div>' +
       '<p class="jp-rinfo"></p>';
     return d;
   }
@@ -238,14 +238,14 @@
   });
   /* 벽 꺾어올림 시공 옵션은 뺌 (opt.turn 은 늘 0) */
   /* 장판 폭 고르기 (1500폭, 1800폭) */
-  function nameHero() { $("jRollName").textContent = RW + "폭 " + (PROD.name || "장판"); }
+  function nameHero() { if ($("jRollName")) $("jRollName").textContent = RW + "폭 " + (PROD.name || "장판"); }
   /* 장판 종류 고르기: 위 사진 미리보기도 같은 장판으로 바꿈 */
   function setProd(code) {
     const p = PRODS.find((q) => q.code === code); if (!p) return;
     useProd(p);
     for (const q of $("jKind").children) q.setAttribute("aria-pressed", String(q.dataset.code === code));
     buildWidths();
-    $("jKindNote").textContent = REP ? "여러 줄을 이어 붙일 때 무늬를 맞추려고 2번째 줄부터 " + fcm(REP) + "씩 더 잘라요" : "무늬 맞춤 없이 이어 붙여요";
+    if ($("jKindNote")) $("jKindNote").textContent = REP ? "여러 줄을 이어 붙일 때 무늬를 맞추려고 2번째 줄부터 " + fcm(REP) + "씩 더 잘라요" : "무늬 맞춤 없이 이어 붙여요";
     try { const i = (window.PRODUCTS || []).indexOf(p); if (i >= 0 && window.jpSelectProduct) window.jpSelectProduct(i); } catch (x) {}
     schedule(0);
   }
@@ -271,7 +271,7 @@
       const b = document.createElement("button"); b.type = "button"; b.dataset.v = v; b.textContent = v + "폭";
       b.setAttribute("aria-pressed", String(v === RW)); $("jWidth").append(b);
     }
-    $("jWidthNote").textContent = ws.length > 1 ? "고른 폭으로 다시 계산해요" : (PROD.short || PROD.name || "이 장판") + "은 " + ws[0] + "폭만 있어요";
+    if ($("jWidthNote")) $("jWidthNote").textContent = ws.length > 1 ? "고른 폭으로 다시 계산해요" : (PROD.short || PROD.name || "이 장판") + "은 " + ws[0] + "폭만 있어요";
     nameHero();
   }
   buildWidths();
@@ -361,7 +361,7 @@
       const ss0 = st.slots.filter((q) => q.room.id === r.id);
       if (!ss0.length) return;
       const o = ss0[0].o, last = ss0[ss0.length - 1];
-      const s = Math.min((cw * 0.56) / Math.max(Wm, Hm), 175 / Math.max(Wm, Hm), 140 / WALL);
+      const s = Math.min((cw * 0.56) / Math.max(Wm, Hm), 110 / Math.max(Wm, Hm), 80 / WALL);
       const W = Wm * s, H = Hm * s, WH = WALL * s;
       const box = mk("r3"); box.style.setProperty("--rc", r.color);
       /* 맨 아래: 이 공간에서 새로 잘라야 하는 길이 (같은 길이끼리 묶어서) */
@@ -369,6 +369,7 @@
       const grp = {}; for (const u of cutsR) grp[u] = (grp[u] || 0) + 1;
       const foot = mk("r3-foot", null, box);
       foot.innerHTML = "<span></span>";
+      if (isTight(r, o)) { const wn = document.createElement("small"); wn.textContent = "폭이 딱 맞아 여유 없음"; foot.append(wn); }
       foot.querySelector("span").textContent = cutsR.length ? Object.keys(grp).sort((a, b) => b - a).map((u) => fm(+u) + "m × " + grp[u] + "장").join(" + ") : "새로 자를 장판 없음 (전부 재활용)";
       const sc = mk("r3-scene", { width: px(W), height: px(H), marginLeft: px(-W / 2), marginTop: px(-H / 2 + WH * 0.16) }, box);
       if (rz3[r.id] == null) rz3[r.id] = 35;

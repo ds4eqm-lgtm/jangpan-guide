@@ -629,7 +629,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 .r3-cap{position:absolute;left:12px;top:10px;right:12px;z-index:2;pointer-events:none;line-height:1.3}
 .r3-cap b{display:block;font-family:"PretendardB",var(--font);font-size:13.5px;color:var(--rc,#1a1a1a)}
 .r3-cap span{font-size:11.5px;color:var(--muted)}
-.r3-scene{position:absolute;left:50%;top:48%;transform-style:preserve-3d;transform-origin:50% 50%}
+.r3-scene{position:absolute;left:50%;top:40%;transform-style:preserve-3d;transform-origin:50% 50%}
 .r3-floor{position:absolute;left:0;top:0;overflow:hidden;background:#ddd;box-shadow:0 0 0 2px var(--rc,#1a1a1a)}
 .r3-strip{position:absolute;left:0;top:0;transform-origin:0 0}
 .r3-seg{position:absolute;left:0;background-repeat:repeat}
@@ -663,6 +663,66 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 .jp .room-add{height:54px;margin-top:12px;gap:8px;border:2px solid #1a1a1a;border-radius:14px;background:var(--yel,#fcdf33);color:#1a1a1a;font-family:"PretendardB",var(--font);font-size:17px;letter-spacing:-.02em;box-shadow:0 3px 0 #1a1a1a}
 .jp .room-add svg{width:20px;height:20px;stroke-width:2.8}
 .jp .room-add:focus,.jp .room-add:active{background:var(--yel,#fcdf33);transform:translateY(2px);box-shadow:0 1px 0 #1a1a1a}
+/* ===== 한 화면에 보이게 얇게 (202623J) ===== */
+.jp .jp-wopt{padding:5px 6px 5px 12px;margin:0 0 6px;border-radius:12px}
+.jp .jp-kopt{padding:5px}
+.jp .jp-kopt .jp-seg{width:100%}
+.jp .jp-seg{padding:2px;border-radius:9px}
+.jp .jp-seg button{height:30px;font-size:13px}
+.jp .jp-opt .t{font-size:13px}
+.jp .rooms{gap:8px}
+.jp .room{padding:8px 10px 8px}
+.jp .room::before{top:8px;bottom:8px}
+.jp .room-h{margin:0 0 5px;min-height:20px}
+.jp .calc-in{gap:6px;align-items:center}
+.jp .calc-in label{position:relative;gap:0}
+.jp .calc-in .t{position:absolute;left:11px;top:50%;transform:translateY(-50%);z-index:1;font-size:12.5px;pointer-events:none}
+.jp .calc-in input{height:40px;font-size:17px;padding-left:42px;border-radius:10px}
+.jp .calc-in input::placeholder{font-size:13px;font-weight:500}
+.jp .jp-dir{margin-top:6px}
+.jp .jp-dir .jp-seg button{height:28px}
+.jp .jp-rinfo{margin-top:5px;font-size:11.5px}
+.jp .r3{height:230px;margin-top:8px;border-radius:12px}
+.jp .r3-foot{padding:6px 12px}
+.jp .r3-foot span{font-size:13.5px}
+.jp .room-add{height:44px;margin-top:8px;font-size:16px;border-radius:12px}
+.jp .jp-opts{margin-top:10px;gap:6px}
+.jp .jp-opt{padding:5px 6px 5px 12px;border-radius:12px}
+.jp .jp-res{margin-top:10px;padding:10px 12px;border-radius:14px;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;text-align:left}
+.jp .jp-tape{display:none}
+.jp .jp-res-h{grid-column:1;grid-row:1;align-self:start;margin:0;font-size:11.5px}
+.jp .jp-big{grid-column:1;grid-row:1;margin:14px 0 0}
+.jp .jp-big em{font-size:40px}
+.jp .jp-big span{font-size:17px;margin-left:2px}
+.jp .jp-stats{grid-column:2;grid-row:1;margin:0;gap:5px}
+.jp .jp-stats>div{padding:6px 4px}
+.jp .jp-stats em{font-size:16px}
+.jp .jp-stats span{font-size:11px}
+body[data-sheet="calc"] .side .calc-top{margin:-4px 0 2px}
+.jp .calc-in .t{display:block}
+.jp .room-h{gap:6px}
+.jp .room-h .ra{display:none}
+.jp .room-h .jp-dseg{flex:1;margin-left:4px}
+.jp .room-h .jp-dseg button{height:26px;padding:0 4px;font-size:12.5px}
+.jp .room-h .room-x{flex:none}
+.jp .jp-rinfo{display:none}
+.jp .r3{height:180px}
+.jp .r3-foot small{flex:none;font-size:11px;color:#ff9b8a}
+.jp .jp-addrow{display:flex;gap:6px;margin-top:8px}
+.jp .jp-addrow .room-add{flex:1;margin:0}
+.jp .jp-reset{flex:none;min-height:0;height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--btn2);color:var(--btn2-ink);font:inherit;font-size:13px;-webkit-tap-highlight-color:transparent}
+.jp .calc-top{display:none}
+@media (max-width:899px){
+  body[data-sheet="calc"] .band-in{padding-block:6px}
+  body[data-sheet="calc"] .logo{height:24px}
+  body[data-sheet="calc"] .band .tagline{font-size:15px}
+  body[data-sheet="calc"] .side .sheet-head{padding:8px 0 2px}
+}
+.jp .r3{height:158px}
+.jp .jp-wopt{margin-bottom:5px}
+.jp .room-add,.jp .jp-reset{height:42px}
+.jp .jp-res{margin-top:8px}
+.jp .jp-opts{margin-top:8px}
 /* 재단 요청 */
 .jp-cuts{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:cut}
 .jp-cuts li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
@@ -778,17 +838,13 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 
       <!-- 장판 계산기: 화면 그리기와 계산은 jangpan.js -->
       <div class="panel calc jp" id="calcPanel">
-        <div class="calc-top"><p class="label">장판 계산기</p><button type="button" class="linkbtn" id="cReset">초기화</button></div>
-        <div class="jp-hero">
-          <svg class="jp-rollic" viewBox="0 0 64 40" aria-hidden="true"><rect x="14" y="6" width="46" height="28" rx="2" fill="url(#jpHeroTex)"/><ellipse cx="14" cy="20" rx="8" ry="14" fill="#8a5a2b"/><ellipse cx="14" cy="20" rx="4.5" ry="8" fill="#f3e6d6"/><ellipse cx="14" cy="20" rx="2" ry="3.6" fill="#8a5a2b"/><defs><pattern id="jpHeroTex" width="6" height="40" patternUnits="userSpaceOnUse"><rect width="6" height="40" fill="#c58a4f"/><path d="M0 0v40" stroke="#a46d38" stroke-width="1"/></pattern></defs></svg>
-          <div><b id="jRollName">1500폭 장판</b><span>방 크기만 넣으면 필요한 길이를 10cm 단위로 계산하고, 남는 장판을 옆 공간에 이어 쓰는 방법까지 보여드려요</span></div>
-        </div>
-        <div class="jp-opt jp-wopt jp-kopt"><span class="t">장판 종류<small id="jKindNote">무늬 맞춤 없이 이어 붙여요</small></span><div class="jp-seg" id="jKind" role="group" aria-label="장판 종류"></div></div>
-        <div class="jp-opt jp-wopt"><span class="t">장판 폭<small id="jWidthNote">고른 폭으로 다시 계산해요</small></span><div class="jp-seg" id="jWidth" role="group" aria-label="장판 폭"></div></div>
+        <div class="calc-top"><p class="label">장판 계산기</p></div>
+        <div class="jp-opt jp-wopt jp-kopt"><div class="jp-seg" id="jKind" role="group" aria-label="장판 종류"></div></div>
+        <div class="jp-opt jp-wopt"><span class="t">장판 폭</span><div class="jp-seg" id="jWidth" role="group" aria-label="장판 폭"></div></div>
         <div class="rooms" id="cRooms"></div>
-        <button type="button" class="room-add" id="cAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>공간 추가</button>
+        <div class="jp-addrow"><button type="button" class="room-add" id="cAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>공간 추가</button><button type="button" class="jp-reset" id="cReset">초기화</button></div>
         <div class="jp-opts">
-          <div class="jp-opt"><span class="t">끝 여유분<small>줄마다 길이에 더함</small></span><div class="jp-seg" id="jMargin" role="group" aria-label="끝 여유분"><button type="button" data-v="0" aria-pressed="false">없음</button><button type="button" data-v="100" aria-pressed="true">10cm</button><button type="button" data-v="200" aria-pressed="false">20cm</button></div></div>
+          <div class="jp-opt"><span class="t">끝 여유분</span><div class="jp-seg" id="jMargin" role="group" aria-label="끝 여유분"><button type="button" data-v="0" aria-pressed="false">없음</button><button type="button" data-v="100" aria-pressed="true">10cm</button><button type="button" data-v="200" aria-pressed="false">20cm</button></div></div>
         </div>
         <div class="jp-res" aria-live="polite">
           <div class="jp-tape" aria-hidden="true"></div>
@@ -839,7 +895,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 <script src="orient.js?v=2026.11.30a"></script>
 <script src="camera.js?v=2026.11.30a"></script>
 <script src="samcut.js?v=2026.11.30a"></script>
-<script src="jangpan.js?v=202622J"></script>
+<script src="jangpan.js?v=202623J"></script>
 <script>
 (function(){
 "use strict";
@@ -870,7 +926,7 @@ const FLOORISH=new Set(["floor","flooring"]);
 /* 창문, 문, 바깥 풍경: 이 둘레에 떨어져 있는 바닥 조각은 베란다나 창밖으로 봄 */
 const OPENING=new Set(["windowpane","door","screen door","curtain","blind","railing","bannister","fence","sky","building","skyscraper","house","tree","mountain","hill","palm"]);
 const HEIC_URL="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";
-const VERSION="202622J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
+const VERSION="202623J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
 const bust=u=>u+(u.indexOf("?")<0?"?":"&")+"v="+VERSION;
 const PICK_KEY="floorPickAt";
 /* 바닥을 다 깐 뒤 사진 위 안내 */
