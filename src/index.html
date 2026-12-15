@@ -581,7 +581,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 .jp-big em{font-style:normal;font-family:"PretendardB",var(--font);font-size:54px;letter-spacing:-.04em}
 .jp-big span{font-family:"PretendardB",var(--font);font-size:22px;margin-left:4px;opacity:.85}
 .jp-res-s{margin:8px 0 0;font-size:12.5px;opacity:.78;word-break:keep-all}
-.jp-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px}
+.jp-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:14px}
 .jp-stats>div{display:flex;flex-direction:column;align-items:center;gap:1px;padding:9px 4px;border-radius:12px;background:rgba(255,255,255,.1);min-width:0}
 .jp-stats span{font-size:11.5px;opacity:.75;white-space:nowrap}
 .jp-stats b{font-size:12px;font-weight:600;white-space:nowrap}
@@ -795,7 +795,6 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
           <div class="jp-stats">
             <div><span>면적</span><b><em id="jArea">0.00</em> m²</b><small id="jPy">0.00평</small></div>
             <div><span>자르는 장수</span><b><em id="jCuts">0</em> 장</b><small id="jSeams">이음매 0곳</small></div>
-            <div class="sv"><span>재활용 절약</span><b><em id="jSave">0.0</em> m</b><small id="jBase">따로 사면 0.0m</small></div>
           </div>
         </div>
         <section class="jp-sec" aria-labelledby="j3dH">
@@ -843,7 +842,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
 <script src="orient.js?v=2026.11.30a"></script>
 <script src="camera.js?v=2026.11.30a"></script>
 <script src="samcut.js?v=2026.11.30a"></script>
-<script src="jangpan.js?v=202616J"></script>
+<script src="jangpan.js?v=202617J"></script>
 <script>
 (function(){
 "use strict";
@@ -874,7 +873,7 @@ const FLOORISH=new Set(["floor","flooring"]);
 /* 창문, 문, 바깥 풍경: 이 둘레에 떨어져 있는 바닥 조각은 베란다나 창밖으로 봄 */
 const OPENING=new Set(["windowpane","door","screen door","curtain","blind","railing","bannister","fence","sky","building","skyscraper","house","tree","mountain","hill","palm"]);
 const HEIC_URL="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";
-const VERSION="202616J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
+const VERSION="202617J"; /* 년도 + 총 업데이트 횟수(두 자리) + J. 올릴 때마다 횟수 1 더하기 */
 const bust=u=>u+(u.indexOf("?")<0?"?":"&")+"v="+VERSION;
 const PICK_KEY="floorPickAt";
 /* 바닥을 다 깐 뒤 사진 위 안내 */

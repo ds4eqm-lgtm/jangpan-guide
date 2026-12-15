@@ -327,10 +327,6 @@
     shownTotal = tot;
     $("jCuts").textContent = ev.cuts.length;
     $("jSeams").textContent = "이음매 " + ev.seams + "곳";
-    const save = Math.max(0, st.base - tot);
-    $("jSave").textContent = fm(save);
-    $("jBase").textContent = "따로 사면 " + fm(st.base) + "m";
-    panel.querySelector(".jp-stats .sv").classList.toggle("zero", save <= 0);
     /* 공간별 한 줄 설명 */
     for (const r of st.rooms) {
       const ss = st.slots.filter((s) => s.room.id === r.id);
