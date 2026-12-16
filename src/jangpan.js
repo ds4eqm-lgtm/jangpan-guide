@@ -178,7 +178,7 @@
     d.dataset.id = "r" + ++uid;
     d.dataset.dir = "auto";
     /* 한 화면에 보이게: 깔 방향 고르기를 공간 이름 줄에 같이 */
-    d.innerHTML = '<div class="room-h"><b></b><span class="ra">0.00 m² · 0.00평</span><div class="jp-seg jp-dseg" role="group" aria-label="장판 까는 방향"><button type="button" data-dir="auto" aria-pressed="true">자동</button><button type="button" data-dir="v" aria-pressed="false">세로</button><button type="button" data-dir="h" aria-pressed="false">가로</button></div><button type="button" class="room-x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+    d.innerHTML = '<div class="room-h"><b></b><span class="ra">0.00 m² · 0.00평</span><div class="jp-seg jp-dseg" role="group" aria-label="장판 까는 방향"><button type="button" data-dir="auto" aria-pressed="true">자동</button><button type="button" data-dir="h" aria-pressed="false">가로</button><button type="button" data-dir="v" aria-pressed="false">세로</button></div><button type="button" class="room-x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
       '<div class="calc-in"><label><span class="t">가로</span><span class="f"><input class="rw" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="예) 330"><span class="u">cm</span></span></label>' +
       '<span class="calc-x" aria-hidden="true">×</span>' +
       '<label><span class="t">세로</span><span class="f"><input class="rh" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="예) 400"><span class="u">cm</span></span></label></div>' +
