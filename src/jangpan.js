@@ -81,17 +81,17 @@
     }
     for (const s of S.values()) fresh(s.id);
     const cuts = [];
-    let total = 0, seams = 0;
+    let total = 0, seams = 0, strips = 0;
     const roomsSeen = new Set();
     for (const s of S.values()) {
       if (s.unc > 0) { cuts.push(s); total += s.unc; }
       const parts = s.segs.length + (s.unc > 0 ? 1 : 0);
       seams += Math.max(0, parts - 1);
-      if (!roomsSeen.has(s.room.id)) { roomsSeen.add(s.room.id); seams += s.n - 1; }
+      if (!roomsSeen.has(s.room.id)) { roomsSeen.add(s.room.id); seams += s.n - 1; strips += s.n; }
     }
     cuts.forEach((c, k) => (c.no = k + 1));
     const avail = [...P.values()].filter((p) => !p.used);
-    return { S, P, applied, cuts, total, seams, avail };
+    return { S, P, applied, cuts, total, seams, strips, avail };
   }
   /* 마지막 줄들을 정해진 순서로 돌면서, 이미 잘린 줄의 남는 조각 중 그 줄을 통째로 덮는 것(버리는 면적이 가장 적은 것)을 씀 */
   function greedy(slots, order) {
@@ -128,7 +128,14 @@
     a.forEach((x, i) => { for (const r of perms(a.slice(0, i).concat(a.slice(i + 1)))) out.push([x].concat(r)); });
     return out;
   }
-  function better(a, b) { return !b || a.total < b.total || (a.total === b.total && (a.seams < b.seams || (a.seams === b.seams && a.cuts.length < b.cuts.length))); }
+  /* 고르는 순서: 1 폭수(깔리는 줄 수)가 적은 쪽 → 2 총 길이가 짧은 쪽 → 3 이음매가 적은 쪽 → 4 자르는 장수가 적은 쪽 */
+  function better(a, b) {
+    if (!b) return true;
+    if (a.strips !== b.strips) return a.strips < b.strips;
+    if (a.total !== b.total) return a.total < b.total;
+    if (a.seams !== b.seams) return a.seams < b.seams;
+    return a.cuts.length < b.cuts.length;
+  }
   /* 방향 조합 × 순서를 다 해보고 가장 좋은 배치 */
   function optimize(rooms, opt) {
     const choices = rooms.map(autoDirs);
@@ -164,7 +171,7 @@
     let b = null;
     for (const o of autoDirs(r)) {
       const ev = evaluate(roomSlots(r, o, opt), []);
-      if (!b || ev.total < b.total || (ev.total === b.total && ev.seams < b.seams)) b = { o, total: ev.total, seams: ev.seams };
+      if (!b || ev.strips < b.strips || (ev.strips === b.strips && (ev.total < b.total || (ev.total === b.total && ev.seams < b.seams)))) b = { o, total: ev.total, seams: ev.seams, strips: ev.strips };
     }
     return b;
   }
