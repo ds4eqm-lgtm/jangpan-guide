@@ -128,9 +128,13 @@
     a.forEach((x, i) => { for (const r of perms(a.slice(0, i).concat(a.slice(i + 1)))) out.push([x].concat(r)); });
     return out;
   }
-  /* 고르는 순서: 1 폭수(깔리는 줄 수)가 적은 쪽 → 2 총 길이가 짧은 쪽 → 3 이음매가 적은 쪽 → 4 자르는 장수가 적은 쪽 */
+  /* 고르는 순서: 1 폭수(깔리는 줄 수)가 적은 쪽 → 2 총 길이가 짧은 쪽 → 3 이음매가 적은 쪽 → 4 자르는 장수가 적은 쪽
+     단, 줄 하나 줄이는 대가로 길이가 STRIP_CAP(1m) 넘게 늘면 짧은 쪽을 고름 (줄 1개 = 길이 1m 값으로 쳐서 비교) */
+  const STRIP_CAP = 1000;
+  const score = (e) => e.total + STRIP_CAP * e.strips;
   function better(a, b) {
     if (!b) return true;
+    if (score(a) !== score(b)) return score(a) < score(b);
     if (a.strips !== b.strips) return a.strips < b.strips;
     if (a.total !== b.total) return a.total < b.total;
     if (a.seams !== b.seams) return a.seams < b.seams;
@@ -171,7 +175,8 @@
     let b = null;
     for (const o of autoDirs(r)) {
       const ev = evaluate(roomSlots(r, o, opt), []);
-      if (!b || ev.strips < b.strips || (ev.strips === b.strips && (ev.total < b.total || (ev.total === b.total && ev.seams < b.seams)))) b = { o, total: ev.total, seams: ev.seams, strips: ev.strips };
+      const sc = ev.total + STRIP_CAP * ev.strips;
+      if (!b || sc < b.sc || (sc === b.sc && (ev.strips < b.strips || (ev.strips === b.strips && (ev.total < b.total || (ev.total === b.total && ev.seams < b.seams)))))) b = { o, total: ev.total, seams: ev.seams, strips: ev.strips, sc };
     }
     return b;
   }
